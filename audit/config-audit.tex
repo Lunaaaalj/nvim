@@ -1,0 +1,689 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=2.1cm]{geometry}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{amssymb}
+\usepackage{fancyhdr}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+
+\setlist{itemsep=1pt,topsep=3pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\emergencystretch=3em
+\sloppy
+
+
+
+\definecolor{sevhigh}{HTML}{B3261E}
+\definecolor{sevmed}{HTML}{C77700}
+\definecolor{sevlow}{HTML}{6B6B6B}
+\definecolor{okgreen}{HTML}{2E7D32}
+\definecolor{rule}{HTML}{BBBBBB}
+
+\newcommand{\sev}[1]{%
+  \ifx#1H\colorbox{sevhigh}{\textcolor{white}{\scriptsize\textsf{\textbf{HIGH}}}}\fi
+  \ifx#1M\colorbox{sevmed}{\textcolor{white}{\scriptsize\textsf{\textbf{MED}}}}\fi
+  \ifx#1L\colorbox{sevlow}{\textcolor{white}{\scriptsize\textsf{\textbf{LOW}}}}\fi}
+\newcommand{\cat}[1]{\textsf{\small #1}}
+\newcommand{\f}[1]{\texttt{#1}}
+
+% \F{ID}{Category}{H|M|L}{Effort}{Location}{Title}  -- body follows as a paragraph
+\newcommand{\F}[6]{%
+  \par\medskip\noindent
+  \begin{minipage}{\linewidth}
+  \sev{#3}\ \textbf{#1}\enspace\textbf{#6}\hfill{\small\textsf{#2\ \textperiodcentered\ effort #4}}\\[1pt]
+  {\small\textcolor{black!65}{\texttt{#5}}}
+  \end{minipage}\par\nopagebreak\smallskip}
+
+\newcommand{\verdict}[1]{\textsf{\textbf{#1}}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small Neovim config audit}
+\rhead{\small 2026-11-26}
+\cfoot{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\title{\textbf{Neovim configuration audit}\\[4pt]\large \texttt{\textasciitilde/.config/nvim} at \texttt{main@7128748}}
+\author{Prepared with Claude Code}
+\date{26 November 2026}
+
+\begin{document}
+\maketitle
+\thispagestyle{fancy}
+
+\begin{abstract}
+\noindent
+A full audit of the configuration: about 21{,}300 lines of Lua in 158 files, 76 plugin specs
+(103 plugins with dependencies), four help files, a 120\,KB \texttt{CLAUDE.md}, 19 open
+GitHub issues and the files outside the repo that it depends on (Claude Code hooks, kitty,
+zsh). The config is ambitious and mostly well engineered: the PDF viewer, terminals, static
+dashboard, notebook layer and layout manager are careful work. The problems sit at the
+edges. One editing mishap silently blanked every Nerd Font icon typed as a literal glyph.
+Two features fight over \texttt{]c}. One plugin never loads. About a fifth of the code is
+decorative dashboard art that is no longer the default. Most of the older issues are either
+done or need their text refreshed. The report ends with a keep/cut questionnaire, because
+whether a feature is ``useless'' depends on what you actually use.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%=====================================================================
+\section{Executive summary}
+%=====================================================================
+
+\subsection*{Headline numbers}
+\begin{tabularx}{\linewidth}{@{}Xr@{}}
+\toprule
+Startup time (\texttt{NVIM STARTED}, median of 4 warm runs) & $\approx$125\,ms \\
+\quad of which \texttt{require("defaults.lazy")} (all plugin specs) & 91\,ms \\
+Plugins loaded at startup / total & 54 / 103 \\
+Colorscheme plugins loaded eagerly & 16 \\
+Lua lines / files & 21{,}258 / 158 \\
+Lines reachable only through a non-default dashboard piece & $\approx$4{,}100 (19\,\%) \\
+\texttt{lua\_ls} problems (\texttt{--check}, Warning level) & 149 in 27 files (mostly untyped plugins) \\
+Files \texttt{stylua} would reformat (no \texttt{.stylua.toml}) & 158 / 158 \\
+\texttt{nvim\_create\_autocmd} calls without a group & 14 of 107 \\
+\texttt{:checkhealth} error lines & 9 (2 are config-caused) \\
+Open issues: close now / still valid / reword & 5 / 7 / 7 \\
+Findings in this report (High / Med / Low, incl.\ 7 doc items) & 2 / 15 / 52 \\
+\bottomrule
+\end{tabularx}
+
+\subsection*{Top ten actions}
+\begin{longtable}{@{}r p{0.60\linewidth} p{0.17\linewidth} l@{}}
+\toprule
+\# & Action & Refs & Effort \\
+\midrule
+\endhead
+1 & Restore the Nerd Font glyphs that were stripped to blanks (diagnostic signs, lualine, bufferline, todo-comments) using \texttt{\textbackslash u\{\}} escapes, and add a lint so it can't happen again. & X-01 & S \\
+2 & Fix the \texttt{]c}/\texttt{[c} clash: gitsigns' hunk maps overwrite the notebook's cell navigation in every git-tracked notebook. & NB-01 & S \\
+3 & Make \texttt{nvim-treesitter-context} actually load (today it only loads on \texttt{<leader>ut}, which then turns it off). & PLG-17 & S \\
+4 & Reconcile auto dark/light with the new single-palette kitty profile, and set \texttt{colors.terminal\_bg} to the real kitty background. & EXT-01, CORE-13 & S \\
+5 & Claude chat buffers: stop \texttt{startinsert} on every \texttt{BufEnter}, keep buffers that exit non-zero, and fix the persistence \texttt{claude} flag. & CLA-01/02, PLG-05, \#19 & S--M \\
+6 & Remove dead or redundant plugins: Comment.nvim (built into Neovim), barbecue + navic (unmaintained), the \texttt{mini.nvim} dependency. & PLG-01/02, \#10 & S \\
+7 & Lazy-load what doesn't need to start: 15 colorschemes, telescope, render-markdown, harpoon, gitsigns, jupytext, ufo/hover, mason-tool-installer. & PLG-19, \#13 & M \\
+8 & Remove the bare-prefix collisions \texttt{<leader>a}, \texttt{<leader>d} and \texttt{<leader>x}; give gitsigns descriptions and move its toggles out of the Terminal group. & PLG-03/08, \#6 & S \\
+9 & Decide on the animated dashboard art ($\approx$4{,}100 lines): keep a few pieces, extract the rest into a plugin, or lazy-require the HUD modules. & DASH-01 & M \\
+10 & Housekeeping batch: the raw \texttt{checktime} autocmd, 14 group-less autocmds, deprecated APIs, \texttt{.stylua.toml}, mapleader set twice. & \#7, \#9, \#15 & M \\
+\bottomrule
+\end{longtable}
+
+\subsection*{Health by subsystem}
+\begin{tabularx}{\linewidth}{@{}l r X@{}}
+\toprule
+Subsystem & Lines & Verdict \\
+\midrule
+Core (\texttt{lua/defaults}, \texttt{layout}) & 2{,}900 & \textcolor{sevmed}{Fair.} Stripped glyphs, a leftover \texttt{checktime} autocmd and Alacritty code; layout and bufclose are solid. \\
+Plugin specs & 3{,}076 & \textcolor{sevmed}{Fair.} Too much loads at startup; a few dead plugins and one that never loads. \\
+Dashboard / header\_art & 6{,}173 & \textcolor{sevmed}{Over-built.} \texttt{hud-static} is excellent; the 29 animated pieces are now optional weight. \\
+Terminals \& Claude chats & 1{,}589 & \textcolor{okgreen}{Good} terminals; \textcolor{sevmed}{chat buffers} still carry most of \#19. \\
+PDF viewer \& writing stack & 4{,}200 & \textcolor{okgreen}{Good.} Careful, measured, documented. \\
+Data science (notebook, pyenv, refdocs) & 1{,}950 & \textcolor{okgreen}{Good}, apart from the \texttt{]c} clash. \#40 is finished. \\
+Ambience (sounds, music) & 3{,}300 & \textcolor{okgreen}{Isolated and opt-in}; the music poll runs even if you never use it. \\
+Docs (\texttt{doc/}, README, CLAUDE.md) & 2{,}736 + 120\,KB & \textcolor{sevmed}{Drifting.} CLAUDE.md is huge and has false claims. \\
+\bottomrule
+\end{tabularx}
+
+%=====================================================================
+\section{Method and measurements}
+%=====================================================================
+
+\paragraph{Scope.} Everything under \texttt{lua/}, \texttt{init.lua}, \texttt{doc/}, \texttt{README.md},
+\texttt{CLAUDE.md}, \texttt{lazy-lock.json}, \texttt{.luarc.json}, the glue specs for the four external
+plugins (quill, projectrc, upstream, ibid; the plugin repos themselves were \emph{not} audited),
+the 19 open issues, and read-only checks of \texttt{\textasciitilde/.claude/settings.json},
+\texttt{\textasciitilde/.config/kitty/} and the \texttt{nvim()} function in \texttt{\textasciitilde/.zshrc}.
+Nothing in the config was changed.
+
+\paragraph{Coverage.} These were read line by line: the core (\texttt{lua/defaults}, \texttt{layout}), every plugin
+spec, the static dashboard (\texttt{static.lua} and all \texttt{static\_mods}), \texttt{header\_art/init.lua},
+\texttt{terminals}, \texttt{claude\_chats}, \texttt{pdfview/init.lua} and \texttt{kitty.lua}, and the notebook kernel lifecycle.
+These were reviewed structurally, meaning their exported API, every timer, autocmd, process spawn and
+synchronous call, plus targeted sections: the animated art (\texttt{pieces.lua}, \texttt{hud*.lua}), the rest of
+\texttt{pdfview}, \texttt{sounds}, \texttt{music}, \texttt{refdocs}, the snippets and \texttt{typst\_templates}.
+Frame-by-frame maths in the art pieces was not checked.
+
+\paragraph{Runtime checks} (headless, isolated processes; the live editor was never reloaded):
+\begin{itemize}
+\item \texttt{nvim --headless --startuptime} $\times$5: 263 (cold), 127, 124, 129, 118\,ms.
+\item \texttt{require("lazy").stats()} and per-plugin \texttt{\_.loaded} reasons (list in Appendix B).
+\item \texttt{:checkhealth} written to a file.
+\item \texttt{lua-language-server --check .} with the repo's \texttt{.luarc.json}; \texttt{stylua --check lua}.
+\item A keymap dump (\texttt{nvim\_get\_keymap}, modes n/x/o/i/t) diffed against \texttt{cheatsheet.sections}.
+\item A scripted test of the \texttt{]c} conflict in a temporary git repository.
+\item \texttt{rg} sweeps for group-less autocmds, deprecated APIs, hardcoded paths, synchronous process calls, and Private Use Area glyphs.
+\item \texttt{git} history, branches and blob sizes; \texttt{gh issue view} for each open issue.
+\end{itemize}
+
+\paragraph{Severity.} \sev{H} broken behaviour you hit in normal use. \sev{M} a real defect or a sizeable
+cost/overlap you would likely want to fix. \sev{L} polish, debt, drift. Effort: S $<$1\,h, M a few hours, L a day or more.
+
+%=====================================================================
+\section{Cross-cutting findings}
+%=====================================================================
+
+\F{X-01}{Bug}{H}{S}{options.lua:82-85 · lualine.lua:112-124 · bufferline.lua:67-79 · todo-comments.lua:8-11}{Nerd Font glyphs were silently stripped to blanks}
+A repo-wide scan finds \emph{zero} characters in the Basic Multilingual Plane Private Use Area
+(U+E000--F8FF) anywhere except inside \texttt{\textbackslash u\{\}} escapes. Every icon that was typed as a literal glyph is
+now \texttt{""} or a bare space:
+\begin{itemize}
+\item \textbf{Diagnostic signs} (\texttt{options.lua:82-85}) are empty strings, and have been since the commit that added them
+  (\texttt{864e996}, 2026-06-17). The gutter shows no severity marker, although \texttt{CLAUDE.md} says
+  ``Diagnostics use icon signs''.
+\item \textbf{lualine}: the branch icon, diff symbols, diagnostics symbols, read-only marker, LSP-clients prefix and the
+  macro-recording prefix.
+\item \textbf{bufferline}: the diagnostics indicator icons, \texttt{separator\_style}, the truncation markers.
+\item \textbf{todo-comments}: the FIX/TODO/HACK/NOTE icons, so its sign column shows nothing.
+\end{itemize}
+\texttt{neo-tree.lua} and \texttt{neotree\_tabs.lua} already use \texttt{\textbackslash u\{\}} escapes for exactly this reason
+(their comment documents the same stripping). The font (Maple Mono NF) is fine; the stripping happens while
+files are written. \textbf{Fix:} rewrite these glyphs as \texttt{\textbackslash u\{...\}} escapes, and add a check
+(for example \texttt{rg '(icon|text|symbol)[a-z\_]* = " ?"'}) to the CI from \#17.
+
+\F{X-02}{Debt}{L}{S}{14 sites}{Autocmds without a group}
+14 of 107 \texttt{nvim\_create\_autocmd} calls have no group, so re-sourcing a file stacks them:
+\texttt{options.lua:91, 118}; \texttt{defaults/init.lua:101}; \texttt{ui\_toggle.lua:167};
+\texttt{plugins/lualine.lua:176}, \texttt{vimtex.lua:26}, \texttt{mini-indentscope.lua:7}, \texttt{persistence.lua:22, 41, 50};
+\texttt{music/ui.lua:661}; \texttt{header\_art/hud\_live.lua:362} (buffer-local, harmless);
+\texttt{claude\_chats/init.lua:263}; \texttt{notebook/kernel.lua:406}. This is the remaining half of \#7.
+
+\F{X-03}{Debt}{L}{M}{see list}{Deprecated or legacy APIs}
+\texttt{client.supports\_method} (\texttt{lsp.lua:30}) should be \texttt{client:supports\_method}.
+conform's \texttt{lsp\_fallback = true} (\texttt{conform.lua:45, 53}) should be \texttt{lsp\_format = "fallback"}.
+\texttt{nvim\_buf\_add\_highlight} (\texttt{cheatsheet.lua}) should become an extmark.
+There are 11 \texttt{vim.uv or vim.loop} fallbacks; \texttt{vim.uv} has existed since 0.10.
+\texttt{:checkhealth} also reports \texttt{vim.validate} deprecation from a plugin, and jupytext.nvim's health
+check crashes on \texttt{report\_start} (an upstream problem; that plugin is stale).
+
+\F{X-04}{Debt}{L}{M}{all files}{No formatter config; mixed styles}
+There is no \texttt{.stylua.toml}, so \texttt{stylua --check} would reformat all 158 files. The code mixes 2- and 4-space
+indents and double-wrapped specs \texttt{\{ \{ ... \} \}} (barbecue, comment, noice, catppuccin, render-markdown,
+surround, telescope, luasnip, gitsigns), and plugin README boilerplate was left commented out (surround,
+render-markdown, lazygit, autopairs). \texttt{mapleader} is set twice (\texttt{keymaps.lua:1-2}, \texttt{lazy.lua:22-23}).
+This is \#15, unchanged.
+
+\F{X-05}{Polish}{L}{S}{.luarc.json}{lua\_ls noise hides real warnings}
+Of the 149 problems, about 120 are \texttt{undefined-field} on untyped plugin objects (toggleterm's
+\texttt{Terminal}, neotest, hover.nvim). 17 are the \texttt{pandoc} global in \texttt{pdfview/pandoc\_filter.lua},
+which runs inside pandoc, not Neovim. Add a \texttt{---@diagnostic disable: undefined-global} header there, and either add
+the lazy plugin dirs to \texttt{workspace.library} or accept the noise. The few genuine nil-checks
+(\texttt{static\_mods/sessions.lua:45-62}) are guarded in practice.
+
+%=====================================================================
+\section{Findings by subsystem}
+%=====================================================================
+
+\subsection{Core: \texttt{lua/defaults}, \texttt{lua/layout}}
+
+\F{CORE-02}{Bug}{M}{S}{lua/defaults/options.lua:91-97}{The old \texttt{checktime} autocmd is still there}
+A raw \texttt{command = "checktime"} runs on \texttt{FocusGained}/\texttt{BufEnter}/\texttt{CursorHold}, with no group. It raises
+\textbf{E11} in the command-line window (\#7). A cmdwin-safe 400\,ms poll was added later
+(\texttt{options.lua:103-113}), which makes this autocmd redundant. \textbf{Fix:} delete it and keep the timer.
+
+\F{CORE-03}{Perf}{L}{S}{options.lua:103}{The reload poll wakes 2.5 times a second while focused}
+It is cheap, but it runs forever. It exists for terminals (\texttt{CursorHold} doesn't fire there), so it could run
+only while a terminal window is focused, or tick every 1\,s.
+
+\F{CORE-12}{Useless?}{M}{S}{ui\_toggle.lua:49-65, 176-184 · colors.lua:41-45 · cursorline.lua:7}{Alacritty support code}
+Solid mode drives \texttt{alacritty msg config window.opacity}, and comments throughout describe Alacritty's
+background. You run kitty only (and your notes say so). Remove this code, or keep it only if Alacritty is still a target.
+
+\F{CORE-13}{Bug}{M}{S}{lua/defaults/colors.lua:45}{\texttt{terminal\_bg} is Alacritty's default, not kitty's}
+Fades blend toward \texttt{\#181818}: the yank flash, neo-tree's faint tints, the art's dim ramp, and the projectrc/quill/upstream
+selection colours. kitty's background is \texttt{\#2a1a0c} at 0.72 opacity with blur (the Ámbar Glass profile), so
+those blends drift grey on a warm-brown glass. \textbf{Fix:} set it to the profile's background. Better, query it once with
+OSC 11 (Neovim already does this to pick \texttt{'background'}) or read the active kitty theme file.
+
+\F{CORE-14}{Perf}{L}{S}{ui\_toggle.lua:118-122, 261-265}{Auto mode polls \texttt{defaults read} every 5\,s}
+That is about 720 processes an hour while focused, and a synchronous read at startup (about 5\,ms measured). \texttt{FocusGained} already re-checks,
+so a 30\,s poll would lose nothing. kitty also supports colour-scheme change notifications (DEC mode 2031), which
+would remove the poll entirely. See also EXT-01, which questions auto mode with the current kitty profile.
+
+\F{CORE-05}{Debt}{L}{S}{defaults/init.lua:101-105 · ui\_toggle.lua:148-156}{Every \texttt{ColorScheme} writes state files}
+The persist autocmd writes \texttt{state/colorscheme} on every \texttt{ColorScheme}, including each step of the \texttt{<leader>cs}
+live preview and the reloads the toggles trigger internally. The slot recorder also rewrites \texttt{ui.json}. Write on
+selection or \texttt{VimLeavePre} instead.
+
+\F{CORE-04}{Debt}{L}{S}{defaults/init.lua:82-88 · plugins/snacks.lua:323-325}{Dead migrations}
+The legacy \texttt{.colorscheme} migration has nothing left to migrate. snacks deletes three old cache files at \emph{every} startup.
+Remove both.
+
+\F{CORE-09}{Polish}{L}{S}{lua/defaults/lsp.lua:15-16, 26-27}{\texttt{gr}/\texttt{gi} shadow Neovim 0.11's built-in LSP maps}
+The buffer-local \texttt{gr} makes 0.11's \texttt{grn}/\texttt{gra}/\texttt{grr}/\texttt{gri}/\texttt{grt} wait \texttt{timeoutlen}, and
+\texttt{[d}/\texttt{]d} duplicate built-ins (they only add \texttt{float = true}). Pick one scheme: keep yours and
+\texttt{del} the defaults, or adopt the defaults.
+
+\F{CORE-08}{Polish}{L}{S}{lua/defaults/lazy.lua:26-36}{lazy.nvim runs with bare defaults}
+There is no \texttt{performance.rtp.disabled\_plugins} (gzip, tar, zip, tohtml, tutor, netrw; neo-tree replaces netrw).
+\texttt{checker.enabled = true} checks GitHub hourly and notifies; with a lockfile you may prefer \texttt{notify = false}
+or a manual \texttt{:Lazy check}.
+
+\F{CORE-15}{Polish}{L}{M}{lua/defaults/cheatsheet.lua}{The cheatsheet float is taller than the screen}
+Its height is the line count ($\approx$260 rows), so it overflows. It can't be searched, and it duplicates which-key and
+\texttt{<leader>?}. Make it scrollable with a filter, or let the generated keymap check (\#16) replace it.
+
+\F{CORE-18}{Polish}{L}{S}{defaults/init.lua:109 · plugins/*.lua (dir=)}{Unguarded machine paths}
+\texttt{python3\_host\_prog} is set without checking that the venv exists, and four specs point at
+\texttt{\textasciitilde/Downloads/GitHub/*.nvim} with no fallback. On another machine both fail noisily. This is the remainder of \#11.
+Adding \texttt{cond = vim.uv.fs\_stat(dir) ~= nil} per spec would fix the specs.
+
+\F{CORE-16}{Polish}{L}{S}{options.lua:118-129}{Spell check misses quarto and rmd}
+Prose notebooks get no spell checking by default.
+
+\F{CORE-17}{Debt}{L}{S}{keymaps.lua; defaults/init.lua:96; layout/init.lua:299}{Keymaps are scattered}
+\texttt{keymaps.lua} also holds FileType autocmds and the \texttt{:MarkdownStyle}/\texttt{:TypstNew} commands.
+\texttt{<leader>cs} lives in \texttt{defaults/init.lua} and \texttt{<leader>fb} in \texttt{layout}. There is also a typo: ``Toogle Neo-Tree''.
+
+\paragraph{Healthy.} \texttt{layout/init.lua} (panel column, rebalance, WinResized ownership) and \texttt{bufclose.lua}
+(the \texttt{:q} redirect through \texttt{<CR>}) are well reasoned and documented. \texttt{dashboard\_data.lua} uses one GraphQL query
+and a TTL cache.
+
+\subsection{Plugin specs}
+
+\F{PLG-17}{Bug}{M}{S}{lua/plugins/treesitter-context.lua}{treesitter-context never loads}
+Its only trigger is \texttt{keys = <leader>ut}, so it is absent from the startup set and the sticky context never
+appears. The first \texttt{<leader>ut} loads it (which enables it), and then lazy replays the key, which runs
+\texttt{TSContextToggle} and turns it off again. You need two presses, every session. \textbf{Fix:} add
+\texttt{event = "BufReadPost"}.
+
+\F{PLG-01}{Useless}{M}{S}{lua/plugins/comment.lua}{Comment.nvim duplicates a built-in}
+Neovim $\ge$0.10 ships \texttt{gc}/\texttt{gcc} commenting that respects treesitter and \texttt{commentstring}. The spec has empty opts
+and loads at startup. Delete it.
+
+\F{PLG-02}{Useless}{M}{S}{barbecue.lua · nvim-navic.lua}{barbecue + navic}
+barbecue has been unmaintained since 2023. It runs with default opts, loads at startup, and navic exists only to feed it. Drop
+both, or replace them with \texttt{dropbar.nvim}, or put navic in lualine's winbar (\#10).
+
+\F{PLG-04}{Overlap}{M}{M}{claude.lua · lua/claude\_chats · header\_art/hud\_live.lua}{Three Claude front-ends}
+There is the claudecode split (\texttt{<leader>ac/af/ar/aC}), chat buffers (\texttt{<leader>an/aR/al}), and the HUD
+float (dashboard key \texttt{1}). They don't know about each other (\#19 1g, 1h). Chat buffers need claudecode's
+server for the IDE link anyway. Decide which UI is primary and make the others delegate to it.
+
+\F{PLG-05}{Bug}{M}{S}{lua/plugins/persistence.lua:22-33}{Session restore relaunches the wrong Claude}
+\texttt{claude\_open} is true for any visible terminal whose name contains ``claude'', and that includes
+\texttt{claude://} chat buffers. Restoring a session then runs \texttt{ClaudeCode --continue} in a split
+(\#19 1g, still valid). The three \texttt{User} autocmds also lack a group.
+
+\F{PLG-08}{Bug}{M}{S}{lua/plugins/gitsigns.lua}{gitsigns: no lazy trigger, no descriptions, wrong group}
+None of its 16 maps has a \texttt{desc}. Its \texttt{<leader>tb}/\texttt{<leader>tw} toggles sit in the Terminal group. It loads at
+startup and is mis-indented. Its \texttt{]c}/\texttt{[c} cause NB-01. Suggested moves: \texttt{<leader>hB}
+(blame toggle) and \texttt{<leader>hw} (word diff), both in the hunks group (\texttt{<leader>ub}/\texttt{uw} are taken now),
+and \texttt{]h}/\texttt{[h} for hunks.
+
+\F{PLG-03}{Polish}{L}{S}{lua/plugins/claude.lua:17}{\texttt{\{ "<leader>a", nil \}} makes the group prefix a key}
+which-key already declares the group (\texttt{which-key.lua:27}). This lazy key stub makes \texttt{<leader>a} itself a mapping,
+so it collides with its own group. Delete the line.
+
+\F{PLG-06}{Polish}{L}{S}{lua/plugins/cmp.lua:14}{cmp forces ibid.nvim to load everywhere}
+\texttt{require("ibid")} at the first \texttt{InsertEnter} defeats ibid's \texttt{ft} lazy-load, and it hard-errors if the
+\texttt{dir=} repo is missing. Register the source from ibid's \texttt{config}, or behind a \texttt{pcall}.
+
+\F{PLG-09}{Polish}{L}{S}{lua/plugins/hover.lua:28-30}{Global \texttt{<C-n>}/\texttt{<C-p>} are taken in normal mode}
+Hover-provider switching is mapped globally, so Vim's line down/up on these keys is gone everywhere.
+Map them only while a hover window is open, or pick other keys.
+
+\F{PLG-10}{Debt}{L}{S}{Mason packages}{Mason has tools nobody asked for}
+These are installed but in neither \texttt{ensure\_installed} list: black, isort (superseded by ruff in \#40), gitui,
+cmake-language-server/cmakelint/cmake-format, neocmakelsp, shfmt and the tree-sitter CLI. \texttt{automatic\_enable} will start
+\texttt{neocmakelsp} on CMake files. Uninstall them, or list them deliberately.
+
+\F{PLG-18}{Polish}{L}{S}{lua/plugins/render-markdown.lua}{render-markdown loads at startup and pulls in all of mini.nvim}
+Add \texttt{ft = \{ "markdown" \}} and depend on \texttt{nvim-web-devicons} (\#10).
+
+\F{PLG-19}{Perf}{L}{S}{16 colorscheme specs}{Every colorscheme loads eagerly}
+This costs about 10\,ms at startup (catppuccin's integration detection alone is 3\,ms). lazy.nvim loads a lazy colorscheme
+plugin on \texttt{:colorscheme}, so keep only the fallback (kanso) eager. Check that the \texttt{<leader>cs} picker still lists the
+lazy ones before relying on it. Which schemes you still want is in the questionnaire.
+
+\F{PLG-11}{Useless?}{L}{S}{lua/plugins/harpoon.lua}{Harpoon is the costliest single plugin at startup}
+It is config-only with no \texttt{keys}, so it loads at startup (2.8\,ms, the biggest single cost). It overlaps
+bufferline \texttt{<Tab>}, \texttt{<leader>fb} and sessions. Keep it with \texttt{keys}, or cut it.
+
+\F{PLG-12}{Useless?}{L}{S}{lua/plugins/oil.lua}{oil.nvim alongside neo-tree}
+neo-tree is the explorer (\texttt{default\_file\_explorer = false}), and oil takes Vim's \texttt{-} motion. Pick one.
+
+\F{PLG-13}{Overlap}{L}{S}{mini-ai.lua · treesitter.lua:41-52}{Two plugins define \texttt{af}/\texttt{if}}
+mini.ai's \texttt{f} is a function \emph{call}, and treesitter-textobjects' \texttt{af} is a function \emph{definition}. Which one
+wins depends on load order.
+
+\F{PLG-14}{Polish}{L}{S}{lua/plugins/lualine.lua:120, 176}{lualine leftovers}
+The macro colour is hard-coded \texttt{\#ea6962}, and the \texttt{ColorScheme} rebuild has no group.
+
+\F{PLG-21}{Polish}{L}{S}{lua/plugins/which-key.lua}{which-key leftovers}
+\texttt{\{ "c", group = "conflict" \}} hooks which-key onto the change operator in every buffer, although git-conflict's maps
+exist only in conflicted files. The \texttt{<leader>r} ``Rename'' group holds a single key.
+
+\F{PLG-16}{Polish}{L}{S}{lua/plugins/jupytext.lua}{jupytext.nvim}
+It loads at startup with no trigger, and its health check crashes. The plugin is stale upstream, so keep the integration thin.
+
+\F{PLG-20}{Debt}{L}{S}{toggleterm.lua, zen.lua, molten.lua, cursorline.lua, colors.lua}{Comments still say ``Alacritty background''}
+This is part of the doc drift in \#12.
+
+\F{PLG-24}{Perf}{L}{S}{lua/plugins/neo-tree.lua}{\texttt{scan\_mode = "deep"} is slow on large roots}
+It is fine for projects and slow when the tree is rooted at \texttt{\$HOME}. A comment also mentions a \texttt{gs} popup that isn't mapped.
+
+\paragraph{Healthy.} neo-tree's theme-derived highlights, natural sort and scoped pickers; the
+mason/LSP layering on 0.11's \texttt{vim.lsp.config}; conform with projectrc hooks; dap with Mason debugpy and
+projectrc launch configs; Molten's image.nvim \texttt{d=I} patch; the glue specs for projectrc, quill, upstream and ibid
+(theme colours, no \texttt{require} back into the config).
+
+\subsection{Dashboard: \texttt{lua/header\_art} (6{,}173 lines)}
+
+\F{DASH-01}{Useless?}{M}{M}{pieces.lua · hud.lua · hud\_extra.lua · hud\_live.lua · hud\_core.lua · hud\_data.lua · glyph.lua · picker.lua}{About 4{,}100 lines of art are optional now}
+\texttt{hud-static} became the default on 2026-11-23 (\texttt{533b016}), and it is also your saved piece. The 29 animated pieces
+and the animated HUD are now reachable only through \texttt{<leader>uA}. Even so, \texttt{header\_art.setup()} still
+requires \texttt{hud}, \texttt{hud\_data} and \texttt{hud\_live} at every start. It registers the HUD event ring
+(7 autocmds) and \texttt{hud\_live}'s \texttt{WinEnter/WinNew/WinClosed/BufWinLeave/TabEnter/BufDelete/TermClose} autocmds,
+which then run on every window event for a mode you aren't using. There are three options:
+(a) keep your three to five favourite pieces and delete the rest;
+(b) move the art into its own plugin repo, as you did with quill/upstream;
+(c) at least \texttt{require} the \texttt{hud*} modules only when \texttt{piece == "hud"}.
+Note that \texttt{static.digit(5..7)} uses \texttt{hud\_live.action}, so move that helper first.
+
+\F{DASH-02}{Bug}{M}{S}{lua/header\_art/static.lua:710-713}{The second dashboard loses its row selection (likely)}
+\texttt{S.cursor\_au} is set once and reset only by \texttt{detach()}. When the last buffer is closed, \texttt{bufclose} opens the
+dashboard in a \emph{new} scratch buffer. \texttt{attach()} rebuilds for that buffer but skips registering
+\texttt{CursorMoved}, so the row tint stops following the cursor. \texttt{<CR>} still works, because it is re-mapped each time.
+\texttt{S.booted} also persists, so later dashboards never replay the reveal (possibly intended).
+Verify over RPC with \texttt{static.\_state()}. \textbf{Fix:} key the flag on the buffer number.
+
+\F{DASH-03}{Perf}{L}{S}{static.lua:169-262}{Each dashboard render renders every module about four times}
+\texttt{build\_layout} renders modules for the column heights and again for the items. \texttt{M.size()}, called from the
+snacks section on every snacks render, runs a full layout too. Cache \texttt{block(m, w)} per pass.
+
+\F{DASH-04}{Polish}{L}{S}{branch feat/dashboard-module-menu}{\#45 is implemented on a branch, not in main}
+Commit \texttt{afa8d69} is 1 ahead and 2 behind main, and it already writes \texttt{state/header\_art\_static.json} with modules main doesn't
+have (agenda, nowplaying, quote, ci, \ldots). Merge it or park it, and say so in \#45.
+
+\F{DASH-05}{Polish}{L}{S}{static\_mods/sessions.lua · static\_mods/todo.lua}{Small things}
+Failed, running and idle sessions share one glyph and differ only by colour. \texttt{todo.available()} counts
+diagnostics twice.
+
+\paragraph{Healthy.} The static HUD is excellent engineering: signature-diffed extmarks, a timer aligned to
+the clock, pause while unfocused, and a measured $\approx$55\,B/s idle against the 1\,KiB/s budget. Keep it as the default.
+
+\subsection{Terminals and Claude chats}
+
+\F{CLA-01}{Bug}{M}{S}{lua/claude\_chats/init.lua:263-268}{\texttt{startinsert} on every \texttt{BufEnter}}
+Cycling buffers with \texttt{<Tab>} lands inside the chat in terminal mode, so the next \texttt{<S-Tab>} goes to Claude and
+cycles its permission mode, which can switch on auto-accept (\#19 1c). Enter insert mode only on an explicit open.
+
+\F{CLA-02}{Bug}{M}{S}{lua/claude\_chats/init.lua:250-256}{Failed sessions disappear}
+\texttt{on\_exit} deletes the buffer for any exit code, so a failed \texttt{--resume} vanishes before you can read it
+(\#19 1d). Keep the buffer when the code is not 0.
+
+\F{CLA-03}{Bug}{L}{S}{lua/claude\_chats/init.lua:160}{Each rename leaves a ghost \texttt{term://} buffer}
+This is \#19 1b. Wipe the alternate buffer after \texttt{nvim\_buf\_set\_name}.
+
+\F{CLA-05}{Bug}{L}{S}{lua/claude\_chats/init.lua:226-228}{Chats open in the current window, even neo-tree}
+This is \#19 1f. Use the same \texttt{target\_window()} logic as the neo-tree commands.
+
+\F{TERM-02}{Perf}{L}{S}{lua/terminals/init.lua:610}{A 1\,s timer runs forever}
+It only matters while a command runs. Start it on OSC \texttt{133;C} and stop it when none is running.
+
+\F{TERM-03}{Polish}{L}{S}{lua/terminals/init.lua:324-325}{A blocking call with no timeout}
+The first Python paste per interpreter runs \texttt{vim.system(...):wait()}. A broken venv freezes the UI; add a timeout.
+
+\paragraph{Healthy.} \texttt{lua/terminals} (partitioned ids, OSC 133/633/7 via the zsh hooks, quickfix with \texttt{\%D}, sessions).
+\#5 is fixed. Of \#19, only 1a (\texttt{<leader>x}) is fixed, because \texttt{bufclose} hides terminals.
+
+\subsection{PDF viewer and writing stack}
+
+\F{PDF-02}{Privacy}{L}{S}{lua/pdfview/pandoc\_filter.lua:44}{The Markdown preview fetches every remote image}
+Previewing a README contacts each image host (badges, tracking pixels). The fetches run sequentially with up to 4\,s each, which
+stalls the first render of badge-heavy files. Consider a \texttt{markdown.remote\_images} option.
+
+\F{PDF-03}{Debt}{L}{S}{lua/plugins/vimtex.lua:12}{The \texttt{VimtexEventInitPost} hook has no group}
+This one is harmless (\texttt{pdfview.tex.setup} clears its own group). The \texttt{v2.18} pin waits for \#18.
+
+\paragraph{Healthy.} \texttt{pdfview} is the strongest module in the repo: the flicker-free kitty surface, raw RGBA frames,
+the per-pid cache sweep, session hooks, live previews throttled rather than debounced, and \texttt{d=I} fixes for upstream leaks.
+No defects were found on review.
+
+\subsection{Data science: notebook, pyenv, refdocs}
+
+\F{NB-01}{Bug}{H}{S}{plugins/gitsigns.lua (on\_attach) · notebook/init.lua:59-60}{\texttt{]c}/\texttt{[c} go to hunks, not cells, in git repos}
+This was confirmed with a scripted test. In a git-tracked \texttt{.qmd}, after attach, \texttt{maparg("]c").desc} is \texttt{nil}:
+gitsigns' undocumented map replaced the notebook's ``next cell''. Notebooks are almost always in a repo, so cell navigation is
+effectively broken. Even \texttt{doc/nvim-keymaps.txt} documents both meanings (lines 429 and 506).
+\textbf{Fix:} move hunks to \texttt{]h}/\texttt{[h}, or have gitsigns skip \texttt{]c} when \texttt{vim.b.notebook} is set.
+
+\F{NB-02}{Edge}{L}{S}{lua/notebook/kernel.lua:406}{\texttt{MoltenKernelReady} isn't tied to a buffer}
+If two notebooks start kernels at the same moment, the first ready event can run the other buffer's queued cell.
+
+\paragraph{Healthy.} One interpreter resolver (\texttt{pyenv.lua}); kernel preflight with a ready watchdog; plot paper through
+files (no injected code); cells and keys local to notebook buffers. \textbf{\#40 is complete.}
+
+\subsection{Ambience: sounds and music}
+
+\F{AMB-01}{Perf}{M}{S}{lua/music/init.lua:103-123, setup in defaults/init.lua}{The Music poll runs even if you never open the player}
+Every launch starts polling Apple Music through \texttt{osascript}: every 15\,s while Music is closed and 3--5\,s while it plays,
+whenever Neovim has focus. That is about 240 JXA processes an hour even if \texttt{<leader>M} is never touched. Start polling on
+first use, or check with a cheap \texttt{pgrep -x Music} before running JXA.
+
+\F{AMB-02}{Useless}{L}{S}{sounds/chatter/claude\_para\_*.wav · sounds/chatter/candidates/}{Unused sound assets}
+The \texttt{claude\_para} cue is generated but never played (paragraph mode was never built). The audition candidates
+also live in the repo. Together the sounds take 616\,KiB.
+
+\F{AMB-03}{Debt}{L}{S}{\textasciitilde/.local/state/nvim/sounds.json}{Stale state from an unmerged design}
+\texttt{\{"preset":"sonar",...\}} comes from the 42-sound-cues branch, and main never reads it. Delete it, along with the
+\texttt{state/blink} and \texttt{state/neogit} leftovers.
+
+\paragraph{Healthy.} Both features are opt-in each session, isolated, and well documented. The Swift helper is a sound
+fix for \texttt{afplay}'s exit latency.
+
+%=====================================================================
+\section{Documentation drift}
+%=====================================================================
+
+\begin{itemize}
+\item \textbf{DOC-01} \texttt{doc/nvim-config.txt:58} still lists \textbf{sioyek} as the VimTeX viewer.
+\item \textbf{DOC-02} ``Alacritty'' appears 6 times in \texttt{CLAUDE.md} (``the Alacritty background shows through'', and
+  \texttt{terminal\_bg} described as Alacritty's default), 4 times in \texttt{nvim-config.txt}, 3 in \texttt{nvim-notebooks.txt} and 2 in the README.
+  Mentions of the form ``Alacritty also works'' are fine; the rest are wrong.
+\item \textbf{DOC-03} \texttt{CLAUDE.md}'s dependency list has the \texttt{claude} CLI twice, once pointing at \texttt{lua/writing/},
+  which no longer exists.
+\item \textbf{DOC-04} \texttt{CLAUDE.md} says ``Diagnostics use icon signs''. They are blank (X-01). Its premise that kitty
+  ``swaps its own background with the macOS appearance'' no longer holds with the Ámbar Glass profile (EXT-01).
+\item \textbf{DOC-05} \texttt{nvim-keymaps.txt:429} and \texttt{:506} document \texttt{]c} twice (NB-01).
+\item \textbf{DOC-06} \texttt{CLAUDE.md} is \textbf{120\,KB} in 289 lines, and 14 of those lines are single paragraphs over 2{,}000 characters.
+  It is loaded into every Claude session in this repo (roughly 30k tokens each time), it is hard to keep correct, and much of it
+  duplicates \texttt{doc/*.txt}. Turn it into an index of rules and pointers, and move the narrative into the help files or module headers.
+\item \textbf{DOC-07} \texttt{docs/molten.md} is only a pointer, and \texttt{after/} is an empty directory. Remove both.
+\end{itemize}
+
+%=====================================================================
+\section{Outside the repository}
+%=====================================================================
+
+\F{EXT-01}{Conflict}{M}{S}{\textasciitilde/.config/kitty/*-theme.auto.conf · state/nvim/ui.json}{Auto dark/light no longer fits the kitty profile}
+Today (13:43) kitty switched to the \emph{Ámbar Glass} profile, whose light and dark files are identical (both have background
+\texttt{\#2a1a0c} and foreground \texttt{\#f3dfb8}; its header says ``same palette in light and dark mode''). Your \texttt{ui.json} has
+\texttt{"auto": true}. When macOS turns light, \texttt{ui\_toggle} loads a light scheme while staying transparent, which puts dark-on-light text over
+dark brown glass and makes it unreadable. Choose one: turn auto off while using this profile; make auto force solid in light mode; or give the profile a
+real light variant.
+
+\F{EXT-02}{OK}{L}{--}{\textasciitilde/.claude/settings.json}{Claude Code hooks}
+\texttt{Stop}, \texttt{Notification}, \texttt{UserPromptSubmit}, and \texttt{PreToolUse}/\texttt{PostToolUse} (matcher \texttt{Bash}) all call
+\texttt{sounds.remote(...)}. They are guarded by \texttt{[ -n "\$NVIM" ]} and backgrounded where they must be. They match \texttt{CLAUDE.md}.
+
+\F{EXT-03}{OK}{L}{--}{\textasciitilde/.zshrc · kitty.conf}{zsh wrapper and kitty settings}
+The \texttt{nvim()} wrapper matches \texttt{shell\_cwd.lua}'s contract. kitty has \texttt{cursor\_trail 1} and
+\texttt{cursor\_stop\_blinking\_after 15}, as \texttt{CLAUDE.md} requires. There is clutter: \texttt{kitty.conf.bak-everforest},
+\texttt{.bak-meliora}, \texttt{*.bak-sunset} and an unused \texttt{kitty.config}.
+
+\F{GIT-01}{Hygiene}{L}{S}{git branches}{Branches pile up}
+27 local branches are merged and were never deleted. Four unmerged ones look abandoned: \texttt{feat/molten-output-pane} (August, 139 behind),
+\texttt{feat/molten-kernels} and \texttt{fix/molten} (October, superseded by \#40), and \texttt{42-sound-cues-\ldots} (3 commits ahead,
+including ``in-repo monochrome colorschemes''; decide whether you want that). There is also one stash on \texttt{references}.
+
+\F{GIT-02}{Hygiene}{L}{S}{.github/readme/shots/*.png}{27\,MiB of the 31\,MiB pack are README screenshots}
+These PNGs are only inputs to \texttt{build.py}; the README embeds the webp frames. Keep the PNGs out of git (an ignored folder, or LFS).
+
+\F{CHK-01}{Env}{L}{S}{\textasciitilde/.local/share/nvim/site/parser/latex.so.bak}{A stray parser backup crashes \texttt{:checkhealth vim.treesitter}}
+Treesitter's health check treats \texttt{latex.so.bak} as a language (``no such language: latex.so''). Delete the backup. Also from
+health: \texttt{fd} is missing (the snacks picker and explorer want it; the dashboard's \texttt{d}/\texttt{R} use \texttt{find}), and so is \texttt{mmdc}
+(Mermaid). Both are optional.
+
+%=====================================================================
+\section{GitHub issue triage}
+%=====================================================================
+
+\begin{longtable}{@{}p{0.06\linewidth} p{0.26\linewidth} p{0.12\linewidth} p{0.50\linewidth}@{}}
+\toprule
+\# & Title (short) & Verdict & Evidence / suggested update \\
+\midrule
+\endhead
+5 & \texttt{<leader>tn} reopens a shell & \verdict{\textcolor{okgreen}{Close}} & Fixed: \texttt{keymaps.lua:37} calls \texttt{terminals.new}, which takes the first free id (\texttt{free\_shell\_id}). \\
+6 & Bare leader keys vs groups & \verdict{\textcolor{sevmed}{Reword}} & \texttt{<leader>t} is done (now \texttt{tt}). Still bare: \texttt{<leader>x}, \texttt{<leader>d}, and the new \texttt{<leader>a} (PLG-03). gitsigns has no \texttt{desc} and its \texttt{tb/tw} are still in Terminal. The proposed \texttt{<leader>ub/uw} are taken now; suggest \texttt{<leader>hB/hw}, Trouble $\rightarrow$ \texttt{<leader>X*}, diagnostic float $\rightarrow$ \texttt{<leader>dd}. \\
+7 & checktime E11; augroups & \verdict{\textcolor{sevmed}{Reword}} & A safe poll was added, but the raw autocmd remains (CORE-02). 14 group-less sites (X-02); list them in the issue. \\
+9 & Deprecated APIs & \verdict{Valid} & \texttt{supports\_method} and \texttt{lsp\_fallback} remain; lspconfig is done. Add \texttt{nvim\_buf\_add\_highlight} and the \texttt{vim.loop} fallbacks (X-03). \\
+10 & Dead plugins & \verdict{\textcolor{sevmed}{Reword}} & mini.animate is gone. barbecue and the mini.nvim dependency remain; add Comment.nvim (PLG-01) and possibly oil/harpoon depending on the questionnaire. \\
+11 & Hardcoded paths & \verdict{\textcolor{sevmed}{Reword}} & dap-python is done; PATH is append-only now. Remaining: unguarded \texttt{python3\_host\_prog}, the four \texttt{dir=\textasciitilde/Downloads/GitHub} specs, \texttt{/opt/homebrew/share/jupyter} (CORE-18). \\
+12 & README / CLAUDE.md out of date & \verdict{\textcolor{sevmed}{Reword}} & Replace the list with DOC-01 to DOC-06 (sioyek, Alacritty, the icon claim, the duplicate dependency, the 120\,KB size). \\
+13 & Lazy-load more & \verdict{Valid} & Update the numbers: 54/103 at startup, about 125\,ms median. Candidates: PLG-11/16/18/19, gitsigns, telescope, toggleterm, mason-tool-installer, ufo/hover. Fix PLG-17 as part of it. \\
+14 & Molten logic in keymaps.lua & \verdict{\textcolor{okgreen}{Close}} & Superseded by \texttt{lua/notebook} (\#40 phase 4): buffer-local \texttt{<leader>m}, no \texttt{<leader>e}. \\
+15 & stylua, style, leader & \verdict{Valid} & Unchanged (X-04). \\
+16 & Cheatsheet key check & \verdict{Valid} & The audit's dump script is a starting point. Global maps match; the missing ones are buffer-local (notebook, LaTeX, Typst, Markdown) and need per-filetype buffers. \\
+17 & CI & \verdict{Valid} & Nothing exists (no \texttt{.github/workflows}). Add the glyph lint from X-01. \\
+18 & Neovim 0.12 tracking & \verdict{Valid} & Still on 0.11.6. Add: re-test the inlay-hint handler wrapper (\texttt{lsp.lua:73}), the 0.11 \texttt{gr*} maps (CORE-09), DEC 2031 theme notifications (CORE-14). \\
+19 & Claude chat buffers & \verdict{\textcolor{sevmed}{Update}} & Tick 1a. Items 1b--1h are confirmed still present (CLA-01..05, PLG-05). \\
+34 & Extract writing companion & \verdict{\textcolor{okgreen}{Close}} & Done: quill.nvim (\texttt{dir=} spec); \texttt{lua/writing} and \texttt{lua/spellaudit} are gone. \\
+39 & Light/dark + auto & \verdict{\textcolor{okgreen}{Close}} & Implemented in \texttt{ui\_toggle.lua} (auto, preferred schemes). Open a follow-up for EXT-01. \\
+40 & Data science workflow & \verdict{\textcolor{okgreen}{Close}} & All phases ticked. ``Full output'' exists as \texttt{<leader>mf}; ``peek'' was dropped by design (Molten can't scope iopub). \\
+42 & Sound cues & \verdict{\textcolor{sevmed}{Update}} & The status line says ``not merged''; it is in main. Tick ``verified in daily use'' or keep it open; decide the 42-sound-cues branch. \\
+45 & Dashboard module menu & \verdict{\textcolor{sevmed}{Update}} & Implemented on \texttt{feat/dashboard-module-menu} (\texttt{afa8d69}); link the branch and decide on merging. \\
+\bottomrule
+\end{longtable}
+
+%=====================================================================
+\section{Proposed new issues}
+%=====================================================================
+
+\begin{enumerate}[leftmargin=*]
+\item \textbf{Restore stripped Nerd Font glyphs and lint for them.}
+  The diagnostic signs, lualine, bufferline and todo-comments icons are empty or blank (X-01). Rewrite them as \texttt{\textbackslash u\{\}} escapes and add an
+  \texttt{rg} check to CI (\#17). \emph{Labels: bug, area:ui, priority:high.}
+\item \textbf{\texttt{]c}/\texttt{[c} jump to git hunks instead of notebook cells.}
+  gitsigns' buffer-local maps overwrite the notebook's in any git-tracked notebook (NB-01, with the reproduction). Move hunks to \texttt{]h}/\texttt{[h}.
+  \emph{Labels: bug, area:keymaps, priority:high.}
+\item \textbf{treesitter-context never loads.} The spec has only a \texttt{keys} trigger; the first toggle disables it (PLG-17). \emph{bug, priority:medium.}
+\item \textbf{Auto theme vs the single-palette kitty profile; derive \texttt{terminal\_bg} from kitty.} (EXT-01, CORE-13) \emph{bug, area:ui.}
+\item \textbf{Trim or extract the animated dashboard art.} About 4{,}100 lines plus startup autocmds for a non-default mode (DASH-01). Decide which
+  pieces to keep. \emph{refactor, area:ui, priority:low.}
+\item \textbf{Music poll only when used.} (AMB-01) \emph{perf, priority:low.}
+\item \textbf{Repo hygiene.} Merged and stale branches, the README PNGs in git, stale state files, \texttt{latex.so.bak}, the empty \texttt{after/},
+  \texttt{docs/molten.md} (GIT-01/02, CHK-01, AMB-03). \emph{chore.}
+\item \textbf{Slim CLAUDE.md into an index.} 120\,KB is loaded into every session (DOC-06). \emph{documentation.}
+\end{enumerate}
+
+%=====================================================================
+\appendix
+\section{Keep / cut questionnaire}
+%=====================================================================
+
+Tick one box per row. ``Cost'' is what keeping the feature costs today: lines of code, startup time, external dependencies,
+or background activity. Candidates flagged in the findings are marked $\star$.
+
+\begin{longtable}{@{}p{0.36\linewidth} p{0.33\linewidth} c c c@{}}
+\toprule
+Feature & Cost & Keep & Cut & Unsure \\
+\midrule
+\endhead
+\multicolumn{5}{@{}l}{\textit{Dashboard}} \\
+$\star$ 29 animated art pieces (plasma \ldots\ wireframe) & $\approx$1{,}700 lines (\texttt{pieces.lua}) & $\square$ & $\square$ & $\square$ \\
+\quad which ones would you keep? & \multicolumn{4}{l}{\rule{0.5\linewidth}{0.4pt}} \\
+$\star$ Animated HUD piece (\texttt{hud}, live panels 0--7) & $\approx$2{,}200 lines; global autocmds & $\square$ & $\square$ & $\square$ \\
+Static HUD (\texttt{hud-static}) & 766 + 650 lines; $\approx$55\,B/s & $\square$ & $\square$ & $\square$ \\
+\#45 module menu (branch) & 1 unmerged commit & $\square$ & $\square$ & $\square$ \\
+\multicolumn{5}{@{}l}{\textit{Claude}} \\
+$\star$ claudecode split (\texttt{<leader>ac}) & plugin + snacks terminal & $\square$ & $\square$ & $\square$ \\
+$\star$ Chat buffers (\texttt{<leader>an/aR}, neo-tree tab) & 610 lines & $\square$ & $\square$ & $\square$ \\
+$\star$ HUD Claude float (dashboard \texttt{1}) & part of the animated HUD & $\square$ & $\square$ & $\square$ \\
+\multicolumn{5}{@{}l}{\textit{Ambience}} \\
+Sound cues (\texttt{<leader>uS}) & 350 lines + 616\,KiB WAVs + Claude hooks & $\square$ & $\square$ & $\square$ \\
+Chatter + working ticks (\texttt{<leader>uC/ui}) & 860 lines + Swift helper (swiftc) & $\square$ & $\square$ & $\square$ \\
+$\star$ Apple Music controller (\texttt{<leader>M}) & 1{,}530 lines; osascript poll always & $\square$ & $\square$ & $\square$ \\
+precognition (\texttt{<leader>up}) & VeryLazy every session & $\square$ & $\square$ & $\square$ \\
+cellular-automaton, typr & lazy; negligible & $\square$ & $\square$ & $\square$ \\
+tiny-glimmer, mini.indentscope, satellite, illuminate, rainbow-delimiters, colorizer & each loads on file open & $\square$ & $\square$ & $\square$ \\
+Zen + Twilight & lazy & $\square$ & $\square$ & $\square$ \\
+\multicolumn{5}{@{}l}{\textit{Navigation and editing}} \\
+$\star$ harpoon (\texttt{<leader>1-4}) & 2.8\,ms startup (largest) & $\square$ & $\square$ & $\square$ \\
+$\star$ oil.nvim (\texttt{-}) & overlaps neo-tree & $\square$ & $\square$ & $\square$ \\
+$\star$ Comment.nvim & built into Neovim & $\square$ & $\square$ & $\square$ \\
+$\star$ barbecue + navic breadcrumbs & unmaintained; startup & $\square$ & $\square$ & $\square$ \\
+treesitter-context (fix PLG-17 first) & --- & $\square$ & $\square$ & $\square$ \\
+flash (\texttt{s}/\texttt{S}/\texttt{r}) & VeryLazy & $\square$ & $\square$ & $\square$ \\
+mini.ai \emph{and} treesitter textobjects & overlap on \texttt{af/if} & $\square$ & $\square$ & $\square$ \\
+treesj (\texttt{<leader>j}), grug-far, surround, autopairs & lazy & $\square$ & $\square$ & $\square$ \\
+Trouble \emph{and} telescope diagnostics & overlap & $\square$ & $\square$ & $\square$ \\
+diffview \emph{and} lazygit \emph{and} gitsigns & three git UIs & $\square$ & $\square$ & $\square$ \\
+Hand-made cheatsheet (\texttt{<leader>k}) & 334 lines kept in sync by hand & $\square$ & $\square$ & $\square$ \\
+\multicolumn{5}{@{}l}{\textit{Looks}} \\
+$\star$ 16 colorschemes (+ 4 zenbones variants) & $\approx$10\,ms startup; only evergarden filed & $\square$ & $\square$ & $\square$ \\
+\quad which ones would you keep? & \multicolumn{4}{l}{\rule{0.5\linewidth}{0.4pt}} \\
+$\star$ Alacritty support code & 30 lines; you use kitty & $\square$ & $\square$ & $\square$ \\
+Auto dark/light (\texttt{<leader>uT}) & 5\,s poll; conflicts with Ámbar Glass & $\square$ & $\square$ & $\square$ \\
+noice (cmdline popup) + nvim-notify & VeryLazy & $\square$ & $\square$ & $\square$ \\
+\multicolumn{5}{@{}l}{\textit{Writing and research}} \\
+Markdown preview, 6 styles & 740 lines; pandoc + typst & $\square$ & $\square$ & $\square$ \\
+Typst template picker (\texttt{<leader>ln}) & 292 lines & $\square$ & $\square$ & $\square$ \\
+Quarto PDF preview & 73 lines; quarto & $\square$ & $\square$ & $\square$ \\
+quill.nvim / ibid.nvim / upstream.nvim / projectrc.nvim & external repos & $\square$ & $\square$ & $\square$ \\
+refdocs (C/C++/Python/R references) & 504 lines; cppman, groff & $\square$ & $\square$ & $\square$ \\
+Worktree picker (\texttt{<leader>gw}) & 182 lines & $\square$ & $\square$ & $\square$ \\
+\multicolumn{5}{@{}l}{\textit{Data science}} \\
+Molten engine \emph{and} REPL engine & two execution paths & $\square$ & $\square$ & $\square$ \\
+Node REPL (\texttt{<leader>tN}) & 1 line & $\square$ & $\square$ & $\square$ \\
+\bottomrule
+\end{longtable}
+
+%=====================================================================
+\section{Raw measurements}
+%=====================================================================
+
+\paragraph{Plugins loaded at startup (54), with lazy.nvim's reason.}
+{\small
+\textbf{start:} render-markdown, bufferline, kanso, lackluster, melange, rose-pine, gruvbox-material, everforest, harpoon,
+molten, vimtex, bamboo, lualine, gitsigns, toggleterm, zenbones, LuaSnip, vesper, barbecue, telescope, snacks, jupytext,
+nvim-dap-python, evergarden, image.nvim, neo-tree, kanagawa, projectrc, catppuccin, nvim-treesitter, Comment, nvim-navic,
+nightfox, kanagawa-paper, brutus, nvim-ufo, flexoki, mason, mason-tool-installer.
+\textbf{as dependencies:} telescope-fzf-native, cmp-nvim-lsp, mini.nvim, nvim-lspconfig, nvim-web-devicons, friendly-snippets,
+hover.nvim, plenary, lush, nui, nvim-treesitter-textobjects, nvim-window-picker, promise-async, mason-lspconfig.\par}
+
+\paragraph{Largest startup costs} (\texttt{--startuptime}, self+sourced, ms):
+nvim-treesitter-textobjects 3.2, \texttt{defaults.lsp} 3.0 (loads \texttt{vim.lsp}), catppuccin \texttt{detect\_integrations} 3.0,
+harpoon 2.8, ufo 2.7, LuaSnip vscode loader 2.5, gitsigns 1.9, render-markdown 1.9. All of the config's own modules together
+take under 5\,ms (bytecode-cached); the \texttt{defaults read} call in auto mode takes about 5\,ms.
+
+\paragraph{\texttt{:checkhealth} errors.} jupytext (health API crash, upstream); snacks: \texttt{setup did not run} for
+disabled modules, \texttt{mmdc} missing, ``terminal does not support kitty graphics'' (expected under headless), \texttt{fd} missing
+($\times$2); \texttt{vim.treesitter}: crash on \texttt{latex.so.bak} (CHK-01).
+
+\paragraph{\texttt{lua\_ls} by code.} undefined-field 88, need-check-nil 17, undefined-global 17, undefined-doc-name 8,
+inject-field 7, param-type-mismatch 6, undefined-doc-class 2, different-requires 2, missing-fields 1, cast-local-type 1.
+By file: \texttt{terminals/init.lua} 63, \texttt{pdfview/pandoc\_filter.lua} 17, \texttt{terminals/neotree/init.lua} 9, the rest $\le$8.
+
+\paragraph{Keymaps.} 291 global maps (n/x/o/i/t) and 204 cheatsheet rows. Every cheatsheet key missing from the global dump is
+buffer-local by design (LSP, notebook, LaTeX, Typst, Markdown, CSV). Bare prefixes that are also groups: \texttt{<leader>a},
+\texttt{<leader>d}, \texttt{<leader>x}.
+
+\paragraph{\texttt{]c} reproduction.} In a temporary git repository with a committed \texttt{t.qmd} that was then modified:
+\texttt{nvim --headless t.qmd}, wait 3\,s, then \texttt{maparg("]c","n",0,1)} gives
+\texttt{ft=quarto, gitsigns\_head=main, desc=nil} (the notebook's map has \texttt{desc = "next cell"}).
+
+\end{document}
