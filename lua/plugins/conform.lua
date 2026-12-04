@@ -25,6 +25,15 @@ return {
             markdown = { "prettier" },
         },
         formatters = {
+            -- Read the project's .latexindent.yaml (-l, looked up in cwd when
+            -- reading stdin), apply its line-break/wrap rules (-m), and don't
+            -- leave an indent.log behind (-g).
+            latexindent = {
+                prepend_args = { "-l", "-m", "-g", "/dev/null" },
+                cwd = function(self, ctx)
+                    return require("conform.util").root_file({ ".latexindent.yaml", "latexindent.yaml" })(self, ctx)
+                end,
+            },
             -- Without a .clang-format, use the same fallback style the editor's
             -- C-family indent is derived from (projectrc.nvim).
             clang_format = {
