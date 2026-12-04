@@ -34,13 +34,17 @@ return {
         vim.g.Session_claude_open = claude_open and 1 or 0
         vim.g.Session_terminals = vim.json.encode(require("terminals").session_state())
         require("pdfview").session_save_pre()
+        if package.loaded["debugger.ui"] then require("debugger.ui").session_save_pre() end
       end,
     })
-    -- The PDF preview was closed so the session wouldn't hold its scratch
-    -- buffer; bring it back unless we're exiting.
+    -- The PDF preview and the debug UI were closed so the session wouldn't
+    -- hold their scratch buffers; bring them back unless we're exiting.
     vim.api.nvim_create_autocmd("User", {
       pattern = "PersistenceSavePost",
-      callback = function() require("pdfview").session_save_post() end,
+      callback = function()
+        require("pdfview").session_save_post()
+        if package.loaded["debugger.ui"] then require("debugger.ui").session_save_post() end
+      end,
     })
 
     -- After a session loads, re-launch the panels that were open. These spawn

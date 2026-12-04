@@ -23,6 +23,8 @@ nvim-keymaps	nvim-keymaps.txt	/*nvim-keymaps*
 nvim-keymaps-claude	nvim-keymaps.txt	/*nvim-keymaps-claude*
 nvim-keymaps-completion	nvim-keymaps.txt	/*nvim-keymaps-completion*
 nvim-keymaps-debug	nvim-keymaps.txt	/*nvim-keymaps-debug*
+nvim-keymaps-debug-settings	nvim-keymaps.txt	/*nvim-keymaps-debug-settings*
+nvim-keymaps-debug-targets	nvim-keymaps.txt	/*nvim-keymaps-debug-targets*
 nvim-keymaps-editing	nvim-keymaps.txt	/*nvim-keymaps-editing*
 nvim-keymaps-find	nvim-keymaps.txt	/*nvim-keymaps-find*
 nvim-keymaps-general	nvim-keymaps.txt	/*nvim-keymaps-general*

@@ -33,7 +33,7 @@ Discovery: `<leader>?` opens a Telescope live search of ALL keymaps;
   <leader>w     Save the current file
   <Esc>         Clear search highlight
   <leader>z     Toggle Zen mode
-  <leader>d     Show diagnostic float (line diagnostics)
+  <leader>D     Show diagnostic float (line diagnostics)
   <leader>cs    Pick colorscheme with live preview (persisted)
   <leader>ub    Toggle transparent / solid background (persisted;
                 also `:ToggleTransparency`)
@@ -348,7 +348,8 @@ References (C / C++ / Python / R, see |nvim-config-refdocs|):
   :Ref [topic]  Open a page;  :RefSearch [c|cpp|python|r]  search topics
 
 Diagnostics:
-  <leader>d     Show the diagnostic float for the current line
+  <leader>D     Show the diagnostic float for the current line
+                (not <leader>d: that is the Debug prefix)
   [d  /  ]d     Previous / next diagnostic (with float)
   <leader>xx    Trouble: workspace diagnostics
   <leader>xb    Trouble: current-buffer diagnostics
@@ -473,23 +474,121 @@ git-conflict (active on files with conflict markers):
   <leader>TX    Stop running tests
   <leader>Td    Debug the nearest test (via DAP)
 
+C/C++ tests come from CTest (neotest-ctest: GoogleTest, Catch2, doctest
+registered with `gtest_discover_tests()` & co.). CTest only runs what is
+built, so <leader>Tr/Tf/Td build the CMake project first; a failed build
+fills the quickfix list instead of running stale tests.
+
 ==============================================================================
 11. DEBUG (DAP)                                           *nvim-keymaps-debug*
 
-  <leader>db    Toggle breakpoint
-  <leader>dB    Set a conditional breakpoint (prompts for the condition)
-  <leader>dc    Continue / start the session
-  <leader>di    Step into
-  <leader>dn    Step over (next)
-  <leader>de    Step out (exit)
-  <leader>dr    Open the debug REPL
-  <leader>du    Toggle the DAP UI
-  <leader>dx    Terminate the session
+Starting ~
+  <leader>dc    Continue; with no session: build and debug the target this
+                project debugged last, with its arguments (asks the first
+                time, see below)
+  <leader>da    The same, asking for the arguments first (prefilled with
+                the last ones; quotes group: `a "b c"` is two args)
+  <leader>dT    Choose what to debug again
+  <leader>dl    Rebuild and run the last launch again
+  <leader>dR    Restart: terminate, rebuild, run again
+  <leader>dA    Attach: a running process (C/C++ or Python), a debugpy at
+                host:port, or this Python file started under debugpy in a
+                terminal (a real TTY: curses, input())
+  <leader>dx    Terminate the session (no session: close the debug UI)
+  <leader>dp    Pause
 
-The DAP UI auto-opens when a session starts and auto-closes when it ends.
+Stepping ~
+  <leader>dn    Step over (next)
+  <leader>di    Step into
+  <leader>de    Step out (exit)
+  <leader>dC    Run to the cursor
+  <leader>dk    Frame up (the caller)
+  <leader>dj    Frame down
+
+Breakpoints ~
+  <leader>db    Toggle a breakpoint
+  <leader>dB    Conditional breakpoint (asks for the condition)
+  <leader>dL    Log point: prints a message, {expr} interpolated, no stop
+  <leader>dX    Clear all breakpoints (asks first)
+  <leader>dE    Exception breakpoints: toggle the adapter's filters (Python
+                raised / uncaught / user-unhandled; C++ throw / catch);
+                remembered per adapter for later sessions
+
+Inspecting ~
+  <leader>dh    Evaluate the expression under the cursor / the selection
+  <leader>dw    Add it to the Watches
+  <leader>dr    Focus the REPL (a float when the UI is closed)
+  <leader>du    Toggle the debug UI
+  <leader>dJ    Python: justMyCode on/off (from the next launch)
+
+What <leader>dc debugs ~                              *nvim-keymaps-debug-targets*
+  The choices depend on the buffer (lua/debugger/targets.lua):
+  - the project's launch configs (|projectrc|, Debug tab), first;
+  - C/C++ in a CMake project: its executable targets, read with the CMake
+    File API from the build tree (build/, cmake-build-debug, …; configured
+    into build/ as Debug when there is none). Built with
+    `cmake --build <dir> --target <name>` before each launch;
+  - C/C++ with a Makefile, or a projectrc build command: built first, then
+    every executable under the project is offered, newest first;
+  - "This file": the current C/C++ file compiled alone with
+    `clang++ -std=c++20 -g -O0` (+ a compile_flags.txt above it), skipped
+    when the binary is newer;
+  - Python: this file, pytest on this file (test files), a module (-m);
+  - "Other configurations…": nvim-dap's own list and .vscode/launch.json.
+  The choice and the arguments per target are remembered per project in
+  `stdpath("state")/debugger/launch.json`. A failed build opens the
+  quickfix list and nothing is launched. Programs run in the Console
+  element, so they can read stdin.
+
+Project settings ~                                  *nvim-keymaps-debug-settings*
+  Every detail is a per-project setting in the Debug tab of <leader>,
+  (projectrc.nvim, `.nvim/settings.json`; `f` in the float scopes a value
+  to a filetype, "[cpp]": { … }). The ○ column shows the default in effect.
+  Settings marked `exec` run something and are ignored, with one notice,
+  until the file is trusted (T in the float).
+
+  Launch       debug.build_first, debug.save_before_build,
+               debug.default_target (CMake target, executable path/name,
+               file, module, pytest-file or a launch config's name),
+               debug.cwd (relative, ${workspaceFolder}, ${fileDirname}),
+               debug.env (exec), debug.stop_on_entry, debug.console
+               (integrated: program in the Console pane with stdin;
+               console: output only), debug.exception_filters (ft),
+               debug.open_ui, debug.close_on_exit, debug.overrides (exec,
+               ft: JSON merged into every generated launch config; the
+               project's own launch configurations keep their values)
+  C/C++ build  cmake.build_dir, cmake.build_type (new trees),
+               cmake.configure_args, cmake.build_args, make.args (all exec),
+               debug.executables, debug.scan_depth, single.compiler and
+               single.flags (exec, ft), single.output_dir
+  codelldb     lldb.expressions (simple / native / python),
+               lldb.init_commands, lldb.pre_run_commands (exec),
+               lldb.source_map
+  Python       python.interpreter (exec), python.just_my_code (<leader>dJ
+               flips it for the session), python.subprocess,
+               python.module, python.pytest_args
+
+  Example `.nvim/settings.json`: >json
+    {
+      "debug.default_target": "server",
+      "debug.env": { "LOG_LEVEL": "debug" },
+      "cmake.configure_args": ["-G", "Ninja"],
+      "lldb.expressions": "native",
+      "[python]": { "debug.exception_filters": ["raised", "uncaught"] }
+    }
+<
+Look ~
+  The UI opens with the session: Scopes, Stacks, Breakpoints and Watches
+  in a column on the right, REPL (with the controls) and Console along the
+  bottom. It stays open after the program exits so its output can be
+  read; the statusline shows `▶ name · paused: breakpoint` while running
+  and `■ name · exited 0` afterwards. Signs: ● breakpoint, ◆ conditional,
+  ◇ log point, ✕ rejected, ▶ the stopped line (also tinted). Values show at
+  the end of the lines. Breakpoints are saved across restarts
+  (`stdpath("state")/debugger/breakpoints.json`).
+
 Adapters: Python (Mason's debugpy, running the project interpreter, see
-|nvim-config-pyenv|) and C/C++ (codelldb). For C/C++, <leader>dc prompts
-for the path to the compiled executable to launch.
+|nvim-config-pyenv|) and C/C++ (codelldb).
 
 ==============================================================================
 12. SESSION (PERSISTENCE)                               *nvim-keymaps-session*

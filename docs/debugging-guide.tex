@@ -1,0 +1,699 @@
+% Debugging in Neovim: a user guide to lua/debugger + nvim-dap and its
+% per-project settings (projectrc.nvim). Build with:  latexmk -lualatex debugging-guide.tex
+% (LuaLaTeX: the editor's glyphs ● ◆ ◇ ✕ ▶ come from JetBrains Mono Nerd Font,
+% with Menlo / Apple Symbols as fallbacks.)
+\documentclass[10pt,a4paper]{article}
+
+\usepackage{fontspec}
+\directlua{luaotfload.add_fallback("symfb", {"Menlo:mode=node;", "Apple Symbols:mode=node;", "Zapf Dingbats:mode=node;"})}
+\setmonofont{JetBrainsMono Nerd Font}[Scale=MatchLowercase, RawFeature={fallback=symfb;-calt;-liga}]
+\usepackage{microtype}
+\usepackage[margin=2.1cm]{geometry}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{positioning,calc}
+\usepackage[most]{tcolorbox}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+
+\setlist{itemsep=1pt,topsep=3pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\renewcommand{\arraystretch}{1.2}
+\emergencystretch=3em
+\sloppy
+
+\definecolor{accent}{HTML}{B5762A}
+\definecolor{ink}{HTML}{2B2B2B}
+\definecolor{muted}{HTML}{6B6B6B}
+\definecolor{rule}{HTML}{BBBBBB}
+\definecolor{bpred}{HTML}{C0392B}
+\definecolor{bpyellow}{HTML}{B7860B}
+\definecolor{bpblue}{HTML}{2E6DA4}
+\definecolor{band}{HTML}{F3E6D3}
+\definecolor{tipbg}{HTML}{F6F1EA}
+\definecolor{warnbg}{HTML}{FBEDEA}
+
+% \key{<leader>dc}: a key or command; \s{debug.cwd}: a setting, path or code
+\newcommand{\key}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\s}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\trust}{\textcolor{bpred}{\textsf{\scriptsize\bfseries trust}}}
+\newcommand{\ft}{\textcolor{bpblue}{\textsf{\scriptsize\bfseries ft}}}
+
+\newtcolorbox{tip}[1][Tip]{enhanced, breakable, colback=tipbg, colframe=accent, boxrule=0pt,
+  leftrule=2.5pt, arc=0pt, left=6pt, right=6pt, top=4pt, bottom=4pt,
+  fonttitle=\sffamily\bfseries\small, coltitle=accent, title=#1, attach title to upper={\ \ }}
+\newtcolorbox{warn}[1][Watch out]{enhanced, breakable, colback=warnbg, colframe=bpred, boxrule=0pt,
+  leftrule=2.5pt, arc=0pt, left=6pt, right=6pt, top=4pt, bottom=4pt,
+  fonttitle=\sffamily\bfseries\small, coltitle=bpred, title=#1, attach title to upper={\ \ }}
+
+\lstdefinelanguage{json}{morestring=[b]", stringstyle=\color{ink}, comment=[l]{//},
+  commentstyle=\color{muted}\itshape, literate={:}{{\textcolor{accent}{:}}}1}
+\lstset{basicstyle=\ttfamily\small, columns=fullflexible, keepspaces=true, frame=leftline,
+  framerule=1.5pt, rulecolor=\color{rule}, xleftmargin=10pt, framexleftmargin=6pt,
+  aboveskip=6pt, belowskip=6pt, upquote=true, showstringspaces=false, extendedchars=true}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small Debugging in Neovim}
+\rhead{\small \texttt{lua/debugger} · nvim-dap · projectrc.nvim}
+\cfoot{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\title{\textbf{Debugging in Neovim}\\[4pt]\large C/C++ and Python: a user guide and configuration reference}
+\author{\texttt{\textasciitilde/.config/nvim}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+\thispagestyle{fancy}
+
+\begin{abstract}
+\noindent
+This guide covers the debugger in this Neovim configuration: how to start a session, what
+you see on screen, how to step and inspect, breakpoints, attaching to running programs and
+debugging tests. The second half is the configuration reference: every option is a
+per-project setting in the Debug tab of the project float (\key{<leader>,}), stored in the
+project's \s{.nvim/settings.json}. It ends with recipes, troubleshooting and a one-page key
+card. C/C++ runs on \textbf{codelldb}, Python on \textbf{debugpy}, both installed by Mason.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%=============================================================================
+\section{Quick start}
+
+Every session starts with \key{<leader>dc}. With no session running it builds what you want
+to debug, starts it and stops at your breakpoints; during a session it means
+\emph{continue}.
+
+\subsection{A C++ program in a CMake project}
+\begin{enumerate}
+  \item Open any \s{.cpp} file of the project.
+  \item Put the cursor on a line and press \key{<leader>db}. A red \texttt{●} appears in the gutter.
+  \item Press \key{<leader>dc}. The first time, a picker lists the project's executable
+        targets (\s{main  (cmake)}, \dots), ``This file'' and ``Other configurations…''.
+        Pick one.
+  \item The target is built (\s{cmake --build build --target main --parallel}), the program
+        starts, and it stops at the breakpoint: the line is tinted and marked \texttt{▶}, the
+        debug UI opens, and the statusline reads \texttt{▶ main · paused: breakpoint}.
+\end{enumerate}
+From now on \key{<leader>dc} remembers the target: it rebuilds and starts straight away.
+A project without a build tree is configured into \s{build/} as a Debug build the first time.
+
+\subsection{A Makefile project, or a single file}
+A \textbf{Makefile} project works the same way: \key{<leader>dc} runs \s{make} first, then
+offers the executables it finds, newest first. A \textbf{single file} (homework,
+competitive programming) needs no project: pick ``This file'' and it is compiled with
+\s{clang++ -std=c++20 -g -O0 -Wall -Wextra}, recompiling only when the file changed.
+
+\subsection{A Python script}
+Open the \s{.py} file, set a breakpoint, press \key{<leader>dc}. It debugs the current file
+at once, no picker, with the project's virtualenv (\s{.venv}, \s{venv}, \dots{} found by
+\s{lua/pyenv.lua}). \key{<leader>dT} offers the other choices: pytest on this file (for
+\s{test_*.py}) or a module (\s{python -m pkg.mod}).
+
+\subsection{Arguments}
+\key{<leader>da} asks for the program's arguments, prefilled with the last ones, and starts.
+Type them as in a shell: \s{input.txt -n 3 "two words"} is four arguments. They are
+remembered for that target, so later \key{<leader>dc} runs reuse them.
+
+\begin{tip}
+The program runs in the \textbf{Console} pane (bottom right): click into it, or move there
+with \key{<C-l>}/\key{<C-j>}, and type when it reads input (\s{std::cin}, \s{input()}).
+\end{tip}
+
+%=============================================================================
+\section{The screen}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm, every node/.style={font=\sffamily\scriptsize}]
+  \def\FW{15.6} \def\FH{8.6}
+  % frame
+  \draw[rule, fill=white] (0,0) rectangle (\FW,\FH);
+  % bufferline
+  \fill[black!4] (0,\FH-0.4) rectangle (\FW,\FH);
+  \node[anchor=west] at (0.15,\FH-0.2) {Files};
+  \node[anchor=west] at (2.4,\FH-0.2) {\textbf{main.cpp}\quad other.cpp\quad CMakeLists.txt};
+  % lualine
+  \fill[black!8] (0,0) rectangle (\FW,0.4);
+  \fill[accent] (0,0) rectangle (1.3,0.4); \node[white] at (0.65,0.2) {\textbf{NORMAL}};
+  \node[anchor=east, text=accent] at (\FW-2.2,0.2) {\texttt{▶ main · paused: breakpoint}};
+  \node[anchor=east] at (\FW-0.15,0.2) {cpp\quad 9:9};
+  % bottom row
+  \draw[rule] (0,2.4) -- (\FW,2.4);
+  \draw[rule] (8.6,0.4) -- (8.6,2.4);
+  \node[anchor=north west, text=accent] at (0.1,2.38) {\textbf{REPL}};
+  \node[anchor=north east] at (8.5,2.38) {\texttt{▶ ↓ ↷ ↑ ↶ ↻ ■ ✕}};
+  \node[anchor=north west, align=left, font=\ttfamily\scriptsize] at (0.1,1.95)
+    {\textcolor{bpblue}{i=0 sum=1}\\\textcolor{accent}{dap>} v[2]\\3\\\textcolor{accent}{dap>} \_};
+  \node[anchor=north west, text=accent] at (8.7,2.38) {\textbf{Console}};
+  \node[anchor=north west, align=left, font=\ttfamily\scriptsize] at (8.7,1.95)
+    {\$ build/main 3\\your program's output and input};
+  % neo-tree
+  \draw[rule] (2.2,2.4) -- (2.2,\FH-0.4);
+  \node[anchor=north west, align=left] at (0.1,\FH-0.5) {neo-tree\\(left)};
+  % right column
+  \draw[rule] (11.2,2.4) -- (11.2,\FH-0.4);
+  \foreach \y/\t in {7.85/Scopes, 6.1/Stacks, 4.8/Breakpoints, 3.5/Watches} {
+    \node[anchor=north west, text=accent] at (11.3,\y+0.33) {\textbf{\t}};
+  }
+  \draw[rule] (11.2,6.45) -- (\FW,6.45);
+  \draw[rule] (11.2,5.15) -- (\FW,5.15);
+  \draw[rule] (11.2,3.85) -- (\FW,3.85);
+  \node[anchor=north west, align=left, font=\ttfamily\scriptsize] at (11.3,7.75)
+    {▾ Locals\\\ \ v\ \ \ const vector<int>\&\\\ \ sum int \textcolor{accent}{\textbf{3}}\\\ \ i\ \ \ int \textcolor{accent}{\textbf{2}}};
+  \node[anchor=north west, align=left, font=\ttfamily\scriptsize] at (11.3,6.0)
+    {\textcolor{accent}{▶} accumulate main.cpp:9\\\ \ main\ \ \ \ \ \ \ main.cpp:21};
+  \node[anchor=north west, align=left, font=\ttfamily\scriptsize] at (11.3,4.7)
+    {\textcolor{bpred}{●} 9\ \ sum += v[i];\\\textcolor{bpblue}{◇} 10 log i=\{i\}};
+  \node[anchor=north west, align=left, font=\ttfamily\scriptsize] at (11.3,3.4)
+    {v[i]\ \ \ \ 3\\sum * 2 6};
+  % editor
+  \node[anchor=north west, text=muted] at (2.3,\FH-0.45) {src › main.cpp › ƒ accumulate};
+  % one node per source line, 0.42 apart, so the band sits exactly behind line 9
+  \fill[band] (2.25,6.19-0.21) rectangle (11.15,6.19+0.21);
+  \foreach \y/\sign/\num/\code/\val in {
+      7.45/{}/{\ 6}/{int accumulate(const vector<int>\& v, int n) \{}/{n = 3},
+      7.03/{}/{\ 7}/{\ \ \ \ int sum = 0;}/{sum = 3},
+      6.61/{}/{\ 8}/{\ \ \ \ for (int i = 0; i < n; ++i) \{}/{i = 2},
+      6.19/{\textcolor{accent}{▶}}/{\textcolor{accent}{\textbf{\ 9}}}/{\ \ \ \ \ \ \ \ sum += v[i];}/{},
+      5.77/{\textcolor{bpblue}{◇}}/{10}/{\ \ \ \ \ \ \ \ if (sum > 100) \{}/{},
+      5.35/{}/{11}/{\ \ \ \ \ \ \ \ \ \ \ \ cerr << "overflow";}/{}} {
+    \node[anchor=west, font=\ttfamily\scriptsize] at (2.3,\y) {\sign};
+    \node[anchor=west, font=\ttfamily\scriptsize, text=muted] at (2.55,\y) {\num};
+    \node[anchor=west, font=\ttfamily\scriptsize, inner sep=1pt] (c) at (3.0,\y) {\code};
+    \node[anchor=west, font=\ttfamily\scriptsize\itshape, text=bpblue] at ($(c.east)+(0.3,0)$) {\val};
+  }
+\end{tikzpicture}
+\caption{A paused C++ session (layout A): neo-tree keeps the left, the debugger's panes sit on
+the right and along the bottom.}
+\end{figure}
+
+\subsection{The panes}
+\begin{description}[leftmargin=2.3cm, labelwidth=2.1cm, style=sameline]
+  \item[Scopes] The current frame's variables. \key{<CR>} expands a value, \key{e} edits it.
+        Values that changed since the last stop are bold, in the accent colour.
+  \item[Stacks] Threads and their frames; \texttt{▶} marks the current one. \key{o} or
+        \key{<CR>} jumps to a frame (or use \key{<leader>dk}/\key{<leader>dj}).
+  \item[Breakpoints] Every breakpoint with its condition or log message. \key{o} jumps to it,
+        \key{t} enables/disables it, \key{d} deletes it.
+  \item[Watches] Expressions re-evaluated at every stop. Add with \key{<leader>dw}; \key{e}
+        edits one, \key{d} removes it.
+  \item[REPL] Evaluate anything in the paused program (\s{v[2]}, \s{len(items)}). Its top bar
+        holds the controls. It also takes dot commands: \s{.c} continue, \s{.n} next,
+        \s{.into}, \s{.out}, \s{.up}, \s{.down}, \s{.frames}, \s{.scopes}, \s{.threads},
+        \s{.p} pause, \s{.help}.
+  \item[Console] The program's terminal: its output, and where you type its input.
+\end{description}
+The UI opens with the session and \textbf{stays open after the program exits}, so you can
+read the output. \key{<leader>dx} closes it once the session is over; \key{<leader>du}
+toggles it any time.
+
+\subsection{Gutter signs and colours}
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
+\toprule
+Sign & Meaning & Notes\\
+\midrule
+\textcolor{bpred}{\texttt{●}} & breakpoint & \key{<leader>db}\\
+\textcolor{bpyellow}{\texttt{◆}} & conditional breakpoint & stops only when the condition holds (\key{<leader>dB})\\
+\textcolor{bpblue}{\texttt{◇}} & log point & prints a message, never stops (\key{<leader>dL})\\
+\textcolor{muted}{\texttt{✕}} & rejected & the debugger couldn't place it (blank line, no debug info)\\
+\textcolor{accent}{\texttt{▶}} & stopped here & the line is also tinted\\
+\bottomrule
+\end{tabularx}
+
+Values appear in grey italics at the end of the lines that declare them
+(\textcolor{bpblue}{\textit{\texttt{sum = 3}}}); changed values turn bold in the accent
+colour. Every colour comes from the active colour scheme.
+
+\subsection{The statusline}
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\texttt{▶ main · running} & the program is running\\
+\texttt{▶ main · paused: breakpoint} & stopped; the reason is \emph{breakpoint}, \emph{step},
+\emph{exception}, \emph{pause}, \dots\\
+\texttt{■ main · exited 0} & finished, with its exit code; stays until the next session or
+until the UI closes\\
+\end{tabularx}
+Clicking the segment toggles the UI.
+
+%=============================================================================
+\section{Starting sessions}
+
+\subsection{What \key{<leader>dc} debugs}
+With no session running, \key{<leader>dc} decides in this order:
+\begin{enumerate}
+  \item the target this project debugged last, for this language;
+  \item the project's default target (setting \s{debug.default_target}), if it names one;
+  \item the only choice, when there is just one;
+  \item for Python: the current file;
+  \item otherwise, the picker.
+\end{enumerate}
+\key{<leader>dT} always shows the picker (the remembered target is first, marked \texttt{●}).
+
+\begin{longtable}{@{}p{3.6cm} >{\raggedright\arraybackslash}p{12.3cm}@{}}
+\toprule
+Picker entry & What it is\\
+\midrule
+\endhead
+\emph{launch configurations} & The project's own \s{debug.configurations} (Debug tab, §\ref{sec:configs}), listed first.\\
+\s{name  (cmake)} & Each executable target of a CMake project, read from the build tree with the CMake File API. Built with \s{cmake --build <dir> --target <name>} before each launch.\\
+\s{bin/app} & In a Makefile project (or one with a build command in the Build tab), each executable found after the build, newest first.\\
+This file & The current C/C++ file compiled on its own with debug info, into Neovim's cache. A \s{compile_flags.txt} above the file adds its flags.\\
+This file (Python) & The current \s{.py} file.\\
+pytest: \emph{file} & pytest on the current test file (\s{test_*.py}, \s{*_test.py}).\\
+Module… & \s{python -m <module>}; asks for the module the first time, guessing it from the file's path.\\
+Other configurations… & nvim-dap's own list: \s{.vscode/launch.json}, ``Launch an executable…'' (asks for a path and arguments), dap-python's entries.\\
+\bottomrule
+\end{longtable}
+
+Outside a C/C++/Python buffer (in a debug pane, the dashboard, neo-tree), \key{<leader>dc}
+reruns the last launch, or opens nvim-dap's picker if there was none.
+
+\subsection{The build step}
+Before each launch the target is built. Modified buffers are saved first. A build longer than
+a moment shows ``Building … '' in a notification. \textbf{If the build fails, nothing is
+launched}: the compiler errors open in the quickfix list (\key{:cn}/\key{:cp} to walk them)
+with a message such as \emph{Build failed (main.cpp, 0.4s): 2 locations in quickfix}. Fix them
+and press \key{<leader>dc} again.
+
+\subsection{Rerunning and stopping}
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\key{<leader>dl} & rebuild and run the last launch again, same target and arguments (works from any window)\\
+\key{<leader>dR} & restart: terminate the running session, rebuild, run again\\
+\key{<leader>dx} & terminate the session; with none, close the debug UI\\
+\key{<leader>dp} & pause a running program\\
+\end{tabularx}
+
+\begin{warn}
+The \texttt{↻} button in the REPL bar is nvim-dap's own ``run last'': it does
+\emph{not} rebuild. Use \key{<leader>dl} after changing code.
+\end{warn}
+
+%=============================================================================
+\section{While paused}
+
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+Key & Action\\
+\midrule
+\key{<leader>dn} & step over: run the current line\\
+\key{<leader>di} & step into the call on this line\\
+\key{<leader>de} & step out of the current function\\
+\key{<leader>dc} & continue to the next breakpoint\\
+\key{<leader>dC} & run to the cursor line\\
+\key{<leader>dk} / \key{<leader>dj} & move up to the caller / back down the stack (Scopes follows)\\
+\key{<leader>dh} & evaluate the expression under the cursor, or the visual selection, in a float\\
+\key{<leader>dw} & add it to Watches\\
+\key{<leader>dr} & jump to the REPL (a float when the UI is closed)\\
+\key{K} & hover: also shows the value under the cursor during a session\\
+\bottomrule
+\end{tabularx}
+
+\begin{tip}[C++ expressions]
+By default codelldb evaluates a simple, Python-like expression language: \s{v[2]},
+\s{sum * 2}, \s{p->next} work, method calls don't. Set the project's evaluator to
+\s{native} (\s{lldb.expressions}, §\ref{sec:lldb}) to evaluate real C++ such as \s{v.size()}.
+\end{tip}
+
+%=============================================================================
+\section{Breakpoints}
+
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\key{<leader>db} & toggle a breakpoint \textcolor{bpred}{\texttt{●}}\\
+\key{<leader>dB} & conditional \textcolor{bpyellow}{\texttt{◆}}: asks for a condition, e.g. \s{i == 42} or \s{name == "bob"}\\
+\key{<leader>dL} & log point \textcolor{bpblue}{\texttt{◇}}: asks for a message, \s{{expr}} interpolated (\s{i={i} sum={sum}}); prints to the REPL, doesn't stop\\
+\key{<leader>dX} & clear all breakpoints, in every file (asks first)\\
+\key{<leader>dE} & exception breakpoints (below)\\
+\end{tabularx}
+
+\subsection{They survive restarts}
+Breakpoints are saved per file in \s{stdpath("state")/debugger/breakpoints.json}: after each
+change made with the keys above, when you write the file, and when Neovim exits. Opening the
+file again brings them back, at the right lines even if you edited above them. A breakpoint on
+a line that no longer exists is dropped.
+
+\begin{warn}
+Format-on-save rewrites lines, and breakpoints move with the rewritten text. If a breakpoint
+lands somewhere odd after \key{:w}, move it with \key{<leader>db}.
+\end{warn}
+
+\subsection{Exception breakpoints}
+\key{<leader>dE} (during a session) lists the debugger's exception filters. Press
+\key{<CR>} on one to toggle it (\texttt{[x]}/\texttt{[ ]}), then choose \textbf{Apply}. The
+choice is remembered for that debugger and applied to every later session.
+\begin{center}
+\begin{tabular}{@{}l l l@{}}
+\toprule
+Debugger & Filter id & Stops on\\
+\midrule
+debugpy & \s{raised} & every raised exception, even if caught\\
+        & \s{uncaught} & exceptions nothing catches (on by default)\\
+        & \s{userUnhandled} & exceptions that leave your code unhandled\\
+codelldb & \s{cpp_throw} & every C++ \s{throw}\\
+         & \s{cpp_catch} & every C++ \s{catch}\\
+\bottomrule
+\end{tabular}
+\end{center}
+A project can fix its own filters with the setting \s{debug.exception_filters}.
+
+%=============================================================================
+\section{Attaching to a running program}
+
+\key{<leader>dA} shows what fits the current buffer:
+\begin{description}[leftmargin=0.6cm, style=nextline]
+  \item[C/C++: attach to a running process] Pick it by name or pid. To leave it running when
+        you're done, detach with \s{:lua require("dap").disconnect({ terminateDebuggee = false })};
+        \key{<leader>dx} may stop it.
+  \item[Python: run this file in a terminal, then attach] Asks for arguments, starts the
+        script under debugpy in a normal terminal (a real TTY: curses, colours, many
+        \s{input()} calls) and attaches as soon as it listens.
+  \item[Python: attach to debugpy at host:port] For a debugpy you started yourself, e.g.
+        \s{python -m debugpy --listen 5678 --wait-for-client app.py}, or one in a container
+        or on another machine (pair it with a source map, §\ref{sec:recipes}).
+  \item[Python: attach to a running process] By pid. Best effort: macOS blocks it for system
+        or hardened Python builds.
+\end{description}
+
+%=============================================================================
+\section{Debugging tests}
+
+Put the cursor inside a test and press \key{<leader>Td}. Breakpoints in the test, or in the
+code it calls, work as usual.
+\begin{itemize}[before=\raggedright]
+  \item \textbf{C++}: GoogleTest, Catch2 and doctest tests registered with CTest. The CMake
+        project needs \s{enable_testing()} and \s{gtest_discover_tests(<target>)} (or
+        \s{catch_discover_tests}, \s{doctest_discover_tests}). The test keys build the whole
+        project first, because CTest only runs what is already built.
+  \item \textbf{Python}: pytest, with the project's interpreter (pytest must be installed in
+        the project's environment).
+\end{itemize}
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\key{<leader>Td} & debug the nearest test\\
+\key{<leader>Tr} / \key{<leader>Tf} & run the nearest test / the whole file (no debugger)\\
+\key{<leader>Ts} / \key{<leader>To} / \key{<leader>TX} & test summary / output panel / stop\\
+\end{tabularx}
+
+%=============================================================================
+\section{Configuration}\label{sec:config}
+
+\subsection{The project float}
+Every option in this section is a \textbf{per-project setting}. Open the project float with
+\key{<leader>,} and go to the \textbf{Debug} tab (\key{<Tab>}, or \key{5}). The settings are
+stored in \s{.nvim/settings.json} at the project root; they apply to that project only.
+
+Each row shows the setting, its value, a marker, and where the value comes from:
+\begin{center}
+\begin{tabular}{@{}c l@{}}
+\toprule
+\texttt{●} & set in this project's settings file\\
+\texttt{◆} & set for one filetype only (\s{"[cpp]": { … }})\\
+\texttt{○} & not set: the default the debugger uses, and where it comes from\\
+\texttt{⊘} & set, but ignored until the file is trusted\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+Key in the float & Action\\
+\midrule
+\key{<CR>} / \key{l} & edit: on/off settings toggle, choices open a list, text asks for a value
+(empty = reset), lists and objects open as JSON in a small window (\key{:w} saves)\\
+\key{x} & reset the setting (back to the default)\\
+\key{f} & filetype scope: edits now apply only to the current buffer's filetype (\s{[cpp]},
+\s{[python]}); \key{f} again returns to the project scope. Only settings marked \ft{} accept it.\\
+\key{e} & open \s{.nvim/settings.json} itself\\
+\key{T} & trust the settings file\\
+\key{<Tab>} / \key{<S-Tab>} / \key{1}–\key{9} & switch tabs\\
+\key{q} / \key{<Esc>} & close\\
+\bottomrule
+\end{tabularx}
+
+\subsection{Trust}
+Settings that run something (marked \trust{} below: commands, compiler flags, environment
+variables) are \textbf{ignored until the settings file is trusted}, in the same way Neovim's
+\s{'exrc'} works: a settings file that arrived with a cloned repository can't run anything
+until you say so. Press \key{T} in the float (Neovim asks to view, allow or deny). Editing the
+file from the float keeps it trusted; editing it by hand makes it untrusted again until you
+re-trust it. When the debugger meets an untrusted value it says so once, naming every ignored
+setting, instead of silently using the defaults.
+
+\subsection{Launch}
+\begin{longtable}{@{}p{4.3cm} >{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{9cm}@{}}
+\toprule
+Setting & Default & Meaning\\
+\midrule
+\endhead
+\s{debug.build_first} & on & Build the target before each launch. Off: launch what is already built (a missing binary is still built).\\
+\s{debug.save_before_build} & on & Write modified buffers before building.\\
+\s{debug.default_target} & ask & What \key{<leader>dc} debugs before anything is remembered: a CMake target name, an executable (relative path or file name), \s{file}, \s{module}, \s{pytest-file}, or a launch configuration's name.\\
+\s{debug.cwd} & project root & The program's working directory: relative to the project, or \s{${workspaceFolder}}, \s{${fileDirname}}. Single files default to their own folder.\\
+\s{debug.env} \trust & — & Environment variables for the program, as an object: \s{{"LOG": "debug"}}.\\
+\s{debug.stop_on_entry} & off & Pause at the program's first line instead of the first breakpoint.\\
+\s{debug.console} & \s{integrated} & \s{integrated}: the program runs in the Console pane and can read input. \s{console}: output only, shown in the debug console (no input).\\
+\s{debug.exception_filters} \ft & — & Exception filters on from the start, e.g. \s{["raised", "uncaught"]} or \s{["cpp_throw"]}. Unset: \key{<leader>dE}'s choice, else the debugger's defaults.\\
+\s{debug.open_ui} & on & Open the debug UI when a session starts.\\
+\s{debug.close_on_exit} & off & Close the UI when the program ends (off keeps its output on screen).\\
+\s{debug.overrides} \trust\ \ft & — & A JSON object merged into every launch configuration the debugger builds: any codelldb or debugpy option not covered here. Your own launch configurations keep their values.\\
+\bottomrule
+\end{longtable}
+
+\subsection{C/C++ build}
+\begin{longtable}{@{}p{4.3cm} >{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{9cm}@{}}
+\toprule
+Setting & Default & Meaning\\
+\midrule
+\endhead
+\s{cmake.build_dir} & found & The build tree, relative to the project. Unset: the first existing \s{build/}, \s{build/debug}, \s{cmake-build-debug}, \dots, else \s{build/} (configured on first debug).\\
+\s{cmake.build_type} & \s{Debug} & \s{CMAKE_BUILD_TYPE} when the debugger configures a \emph{new} build tree. \s{Release} and \s{MinSizeRel} carry no debug info.\\
+\s{cmake.configure_args} \trust & — & Added to \s{cmake -S … -B …}: \s{["-G", "Ninja", "-DUSE_FOO=ON"]}.\\
+\s{cmake.build_args} \trust & \s{--parallel} & Added to \s{cmake --build <dir> --target <name>}: \s{["--parallel", "8"]}, \s{["--", "-k"]}.\\
+\s{make.args} \trust & — & Makefile projects run \s{make <args>}: \s{["-j8", "DEBUG=1"]}. A build command in the Build tab (\s{build.cmd}) replaces make entirely.\\
+\s{debug.executables} & Makefile's folder & Where to look for programs after the build, relative to the project: \s{["bin", "out"]}.\\
+\s{debug.scan_depth} & 4 & How many folders deep that search goes.\\
+\s{single.compiler} \trust\ \ft & \s{clang++} / \s{clang} & Compiler for ``This file''.\\
+\s{single.flags} \trust\ \ft & see below & Flags for ``This file''. Keep \s{-g}. A \s{compile_flags.txt} above the file is added after them.\\
+\s{single.output_dir} & Neovim's cache & Where ``This file'' binaries go, relative to the project or absolute.\\
+\bottomrule
+\end{longtable}
+Default one-file flags: \s{-std=c++20 -g -O0 -Wall -Wextra -fno-omit-frame-pointer} for C++,
+the same with \s{-std=c17} for C. The binary's name includes a hash of the command, so new
+flags always produce a fresh build.
+
+\subsection{C/C++ debugger (codelldb)}\label{sec:lldb}
+\begin{longtable}{@{}p{4.3cm} >{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{9cm}@{}}
+\toprule
+Setting & Default & Meaning\\
+\midrule
+\endhead
+\s{lldb.expressions} & \s{simple} & The evaluator for watches, hover and the REPL. \s{simple}: fast, Python-like. \s{native}: LLDB's C++ evaluator (method calls like \s{v.size()}). \s{python}: LLDB's Python.\\
+\s{lldb.init_commands} \trust & — & LLDB commands run before the target is created: \s{["settings set target.x86-disassembly-flavor intel"]}.\\
+\s{lldb.pre_run_commands} \trust & — & Run just before launch or attach: \s{["process handle SIGPIPE -s false"]}.\\
+\s{lldb.source_map} & — & Maps paths recorded at build time to local ones: \s{{"/build/src": "src"}} (local side relative to the project).\\
+\bottomrule
+\end{longtable}
+
+\subsection{Python (debugpy)}
+\begin{longtable}{@{}p{4.3cm} >{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{9cm}@{}}
+\toprule
+Setting & Default & Meaning\\
+\midrule
+\endhead
+\s{python.interpreter} \trust & project venv & The Python that runs the program, relative to the project or absolute.\\
+\s{python.just_my_code} & on & Step only through your code; off steps into libraries too. \key{<leader>dJ} flips it for the current Neovim session.\\
+\s{python.subprocess} & on & Follow child processes (multiprocessing, subprocess) into the debugger.\\
+\s{python.module} & — & What ``Module…'' runs when nothing is remembered: \s{app.cli}.\\
+\s{python.pytest_args} & — & Put before your arguments for ``pytest: \emph{file}'': \s{["-x", "-s"]}.\\
+\bottomrule
+\end{longtable}
+
+\subsection{Launch configurations}\label{sec:configs}
+For fixed setups, add launch configurations in the first row of the Debug tab
+(\s{debug.configurations}, \trust). They appear first in the picker, named as you name them:
+\begin{lstlisting}[language=json]
+"debug.configurations": [
+  { "name": "server", "program": "build/server", "args": ["--port", "8080"],
+    "cwd": ".", "env": { "LOG": "debug" } },
+  { "name": "cli", "type": "python", "program": "tools/cli.py", "args": ["sync"] }
+]
+\end{lstlisting}
+\s{type} defaults to \s{codelldb} in C/C++ files and \s{python} in Python files; paths are
+relative to the project. The settings above fill in whatever a configuration leaves out.
+A \s{.vscode/launch.json} also works (``Other configurations…'').
+
+%=============================================================================
+\section{Recipes}\label{sec:recipes}
+
+Each block is a complete \s{.nvim/settings.json}. Trust the file afterwards (\key{T}).
+
+\subsection{CMake with Ninja and a default target}
+\begin{lstlisting}[language=json]
+{
+  "cmake.build_dir": "out/debug",
+  "cmake.configure_args": ["-G", "Ninja", "-DBUILD_TESTING=ON"],
+  "cmake.build_args": ["--parallel", "8"],
+  "debug.default_target": "server",
+  "debug.env": { "SERVER_LOG": "trace" },
+  "lldb.expressions": "native"
+}
+\end{lstlisting}
+
+\subsection{A Makefile with a debug target and programs in \s{bin/}}
+\begin{lstlisting}[language=json]
+{
+  "make.args": ["debug", "-j8"],
+  "debug.executables": ["bin"],
+  "debug.cwd": "data"
+}
+\end{lstlisting}
+
+\subsection{Competitive programming: C++17, sanitizers, input from the keyboard}
+\begin{lstlisting}[language=json]
+{
+  "[cpp]": {
+    "single.flags": ["-std=c++17", "-g", "-O0", "-Wall", "-fsanitize=address,undefined"]
+  },
+  "single.output_dir": "bin",
+  "debug.console": "integrated"
+}
+\end{lstlisting}
+Type the input into the Console pane when the program waits for it.
+
+\subsection{A Python web app}
+\begin{lstlisting}[language=json]
+{
+  "python.module": "app.server",
+  "python.just_my_code": false,
+  "debug.env": { "APP_ENV": "development" },
+  "[python]": {
+    "debug.exception_filters": ["raised", "uncaught"],
+    "debug.overrides": { "django": true, "showReturnValue": true }
+  }
+}
+\end{lstlisting}
+
+\subsection{A binary built elsewhere (CI, a container)}
+\begin{lstlisting}[language=json]
+{
+  "lldb.source_map": { "/work/src": "src" },
+  "lldb.init_commands": ["settings set target.inline-breakpoint-strategy always"]
+}
+\end{lstlisting}
+For Python in a container, start \s{debugpy --listen 0.0.0.0:5678} there and use
+\key{<leader>dA} → ``attach to debugpy at host:port''; add
+\s{"debug.overrides": {"pathMappings": [{"localRoot": "${workspaceFolder}", "remoteRoot": "/app"}]}}.
+
+%=============================================================================
+\section{Troubleshooting}
+
+\begin{description}[leftmargin=0.6cm, style=nextline]
+  \item[A breakpoint shows \texttt{✕}.] The debugger couldn't place it: a blank or comment
+        line, code that was optimised away, or a binary built without \s{-g}. In CMake, check
+        the build type (a warning names Release builds).
+  \item[``… isn't trusted, so the debugger ignores …''] The project's settings file has
+        settings that run something. Press \key{T} in \key{<leader>,} after reading it.
+  \item[{After a C++ program exits, the Console shows \s{Error: Error("EOF while parsing a value"…)} and \s{[Process exited 1]}.}]
+        That is codelldb's terminal helper reporting its own status, not your program's; the
+        program's real exit code is the one in the statusline. Setting \s{debug.console} to
+        \s{console} avoids it, at the cost of typed input.
+  \item[\key{<leader>dc} starts the wrong program.] It remembers the last target per project:
+        \key{<leader>dT} chooses again. To forget everything for every project, delete
+        \s{stdpath("state")/debugger/launch.json}.
+  \item[The build fails but the quickfix list is empty.] The output had no compiler-style
+        error lines (a CMake configure error, a missing tool). Run the same command in a
+        terminal: \key{:messages} shows the notification with its label.
+  \item[A Python package doesn't import.] The program runs with the project's interpreter.
+        Check it with \key{:PyEnv}, or set \s{python.interpreter}.
+  \item[\key{<leader>dA} by pid fails on macOS.] Attaching needs the same user, and macOS
+        refuses hardened binaries and system Pythons. For Python, prefer ``run this file in a
+        terminal'' or a debugpy listening on a port.
+  \item[\key{<leader>d} waits before acting.] It is only a prefix now; the diagnostic float
+        moved to \key{<leader>D}.
+\end{description}
+
+\subsection*{Where things are kept}
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\s{<project>/.nvim/settings.json} & the project's settings (§\ref{sec:config})\\
+\s{stdpath("state")/debugger/launch.json} & remembered targets, arguments, Python modules, exception filters\\
+\s{stdpath("state")/debugger/breakpoints.json} & breakpoints of every file\\
+\s{stdpath("cache")/debugger/bin} & ``This file'' binaries\\
+\end{tabularx}
+On macOS, \s{stdpath("state")} is \s{~/.local/state/nvim} and \s{stdpath("cache")} is
+\s{~/.cache/nvim}.
+
+%=============================================================================
+\newpage
+\section{Key card}
+
+\begin{minipage}[t]{0.48\linewidth}
+\textbf{\sffamily Start and stop}\\[2pt]
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\key{<leader>dc} & continue / build + start\\
+\key{<leader>da} & start with arguments…\\
+\key{<leader>dT} & choose what to debug\\
+\key{<leader>dl} & rebuild + run last\\
+\key{<leader>dR} & restart (rebuild)\\
+\key{<leader>dA} & attach…\\
+\key{<leader>dp} & pause\\
+\key{<leader>dx} & terminate / close UI\\
+\end{tabularx}
+
+\medskip
+\textbf{\sffamily Step}\\[2pt]
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\key{<leader>dn} & step over\\
+\key{<leader>di} & step into\\
+\key{<leader>de} & step out\\
+\key{<leader>dC} & run to cursor\\
+\key{<leader>dk} / \key{dj} & frame up / down\\
+\end{tabularx}
+
+\medskip
+\textbf{\sffamily Tests}\\[2pt]
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\key{<leader>Td} & debug nearest test\\
+\key{<leader>Tr} / \key{Tf} & run nearest / file\\
+\key{<leader>Ts} / \key{To} & summary / output\\
+\end{tabularx}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\linewidth}
+\textbf{\sffamily Breakpoints}\\[2pt]
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\key{<leader>db} & toggle \textcolor{bpred}{\texttt{●}}\\
+\key{<leader>dB} & conditional \textcolor{bpyellow}{\texttt{◆}}\\
+\key{<leader>dL} & log point \textcolor{bpblue}{\texttt{◇}}\\
+\key{<leader>dE} & exception filters\\
+\key{<leader>dX} & clear all\\
+\end{tabularx}
+
+\medskip
+\textbf{\sffamily Inspect}\\[2pt]
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\key{<leader>dh} & evaluate (word / selection)\\
+\key{<leader>dw} & add to watches\\
+\key{<leader>dr} & REPL\\
+\key{<leader>du} & toggle UI\\
+\key{<leader>dJ} & Python justMyCode\\
+\end{tabularx}
+
+\medskip
+\textbf{\sffamily Configure}\\[2pt]
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\key{<leader>,} & project float → Debug\\
+\key{f} / \key{T} & filetype scope / trust\\
+\key{<leader>D} & diagnostic float\\
+\key{:help nvim-keymaps-debug} & in-editor reference\\
+\end{tabularx}
+\end{minipage}
+
+\end{document}
