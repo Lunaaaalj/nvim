@@ -438,16 +438,20 @@ git-conflict.nvim ~  (akinsho/git-conflict.nvim)
 ==============================================================================
 6. TEST & DEBUG                                       *nvim-plugins-testdebug*
 
-neotest ~  (nvim-neotest/neotest, + neotest-python)
-  Test runner. Adapter: neotest-python with the pytest runner; DAP strategy
-  uses justMyCode = false. Maps: <leader>Tr/Tf/Ts/To/TX/Td.
+neotest ~  (nvim-neotest/neotest, + neotest-python, neotest-ctest)
+  Test runner. Adapters: neotest-python with the pytest runner on the
+  project interpreter (|nvim-config-pyenv|), DAP strategy with justMyCode =
+  false; neotest-ctest for C/C++ tests registered with CTest (GoogleTest,
+  Catch2, doctest), debugged under codelldb. <leader>Tr/Tf/Td build a CMake
+  project first. Maps: <leader>Tr/Tf/Ts/To/TX/Td.
 
 nvim-dap ~  (mfussenegger/nvim-dap + dap-ui, nvim-nio, dap-python,
             dap-virtual-text)
-  Debugger. Python adapter runs on Mason's debugpy; the program runs on the
-  project interpreter (|nvim-config-pyenv|). The DAP UI auto-opens/closes
-  with the session; virtual text shows inline values.
-  Maps: <leader>db/dB/dc/di/dn/de/dr/du/dx.
+  Debugger for C/C++ (codelldb) and Python (debugpy; the program runs on
+  the project interpreter). The spec only holds the adapters and keys; the
+  launch flow (targets, build first, remembered args), the look, saved
+  breakpoints and attach are `lua/debugger/`. See |nvim-keymaps-debug|.
+  Maps: <leader>d…
 
 ==============================================================================
 7. NOTEBOOKS & MARKDOWN                               *nvim-plugins-notebooks*

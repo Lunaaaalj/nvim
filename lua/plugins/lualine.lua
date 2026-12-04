@@ -157,7 +157,16 @@ return {
                 return (vim.b.notebook_kernel or nb.engine() == "repl") and "NotebookKernel" or "NotebookCellFence"
               end,
             },
-            { "diagnostics", sources = { "nvim_lsp" }, symbols = { error = " ", warn = " ", info = " ", hint = " " } },
+            -- debug session (lua/debugger/ui.lua): `▶ main · paused: breakpoint`,
+            -- then `■ main · exited 0` until the next session or the UI closes
+            {
+              function() return require("debugger.ui").status() end,
+              cond = function() return package.loaded["debugger.ui"] ~= nil and require("debugger.ui").status() ~= "" end,
+              color = function() return require("debugger.ui").status_hl() end,
+              on_click = function() require("debugger.ui").toggle() end,
+            },
+            -- same glyphs as the gutter signs (options.lua)
+            { "diagnostics", sources = { "nvim_lsp" }, symbols = { error = "\u{2718} ", warn = "\u{25B2} ", info = "\u{2022} ", hint = "\u{00BB} " } },
             { lsp_clients, color = { gui = "italic" } },
             { "filetype", colored = true, icon_only = false },
             { "encoding", fmt = string.upper },

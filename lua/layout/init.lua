@@ -1,7 +1,7 @@
 -- Window layout: keep the editor wide when panels open.
 --
 -- Panels (terminals, including claudecode's and toggleterm's, reference pages,
--- :help) each open as a full-height column at the far right with a fixed
+-- :help; dap-ui's right column is held like one but never moved) each open as a full-height column at the far right with a fixed
 -- width, so a third one used to crush the editor to a sliver. Here the first
 -- panel becomes the right column (narrowed so the editor keeps `editor_min`
 -- columns) and every later one is stacked below it in that same column:
@@ -36,6 +36,16 @@ local function is_panel(win)
   local bt = vim.bo[buf].buftype
   return bt == "terminal" or bt == "help" or vim.b[buf].refdocs ~= nil
 end
+
+-- dap-ui's windows: never arranged (dap-ui creates and sizes its own column),
+-- but a right column of them is held like the panel column by rebalance().
+local function is_debug_ui(win)
+  if not api.nvim_win_is_valid(win) or api.nvim_win_get_config(win).relative ~= "" then return false end
+  local ft = vim.bo[api.nvim_win_get_buf(win)].filetype
+  return ft:match("^dapui_") ~= nil or ft == "dap-repl"
+end
+
+local function in_column(win) return is_panel(win) or is_debug_ui(win) end
 
 local function leaves(node, acc)
   acc = acc or {}
@@ -141,7 +151,7 @@ function M.rebalance()
   local kids = row[2]
   local sidebar = kids[1][1] == "leaf" and ft(kids[1][2]) == "neo-tree" and kids[1][2] or nil
   local column = leaves(kids[#kids])
-  if #kids < 2 or kids[#kids] == kids[1] or not vim.iter(column):all(is_panel) then column = nil end
+  if #kids < 2 or kids[#kids] == kids[1] or not vim.iter(column):all(in_column) then column = nil end
   -- with no editor between them, neo-tree and the panels must fill the row
   if #kids - (sidebar and 1 or 0) - (column and 1 or 0) < 1 then return end
 

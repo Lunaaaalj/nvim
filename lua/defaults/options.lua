@@ -79,10 +79,11 @@ vim.diagnostic.config({
   virtual_text = { spacing = 2, prefix = "●" },
   signs = {
     text = {
-      [vim.diagnostic.severity.ERROR] = "",
-      [vim.diagnostic.severity.WARN]  = "",
-      [vim.diagnostic.severity.INFO]  = "",
-      [vim.diagnostic.severity.HINT]  = "",
+      -- BMP escapes: literal private-use glyphs were once stripped to "" here
+      [vim.diagnostic.severity.ERROR] = "\u{2718}", -- ✘
+      [vim.diagnostic.severity.WARN]  = "\u{25B2}", -- ▲
+      [vim.diagnostic.severity.INFO]  = "\u{2022}", -- •
+      [vim.diagnostic.severity.HINT]  = "\u{00BB}", -- »
     },
   },
 })
