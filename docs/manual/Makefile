@@ -19,8 +19,8 @@ pdf: gen
 
 check: pdf
 	@! grep -nE "undefined|Reference .* on page .* undefined|multiply defined" build/manual.log
-	@! grep -nE "Overfull \\\\hbox \(([2-9][0-9]|[1-9][0-9]{2,})\." build/manual.log
-	@echo "manual: no undefined references, no overfull boxes over 20pt"
+	@! grep -nE "Overfull \\\\hbox \(([5-9]|[1-9][0-9]+)\." build/manual.log
+	@echo "manual: no undefined references, no overfull boxes over 5pt"
 
 clean:
 	latexmk -C

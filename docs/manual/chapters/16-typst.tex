@@ -74,16 +74,17 @@ Japanese, Korean, emoji).
 \subsection{Templates}
 The list is Typst Universe's catalogue (refreshed once a day) plus your own template packages,
 marked:
-\begin{tabularx}{\linewidth}{@{}l X@{}}
+
+\noindent\begin{tabularx}{\linewidth}{@{}l X@{}}
 \texttt{★} & favourites, listed first: Elsevier's journal templates (\s{elsevier-cas-unofficial},
 \s{elspub}) and \s{charged-ieee}; change them in \s{M.favourites} in
 \s{lua/typst_templates.lua}\\
 \texttt{◆} & your local templates\\
 \texttt{✗} & needs a newer \s{typst} than the one installed\\
 \end{tabularx}
-Your own templates are packages under
-\s{~/Library/Application Support/typst/packages/local/<name>/<version>/} whose \s{typst.toml}
-has a \s{[template]} section.
+Your own templates are packages whose \s{typst.toml} has a \s{[template]} section, in
+
+\hspace*{1.5em}\s{~/Library/Application Support/typst/packages/local/<name>/<version>/}
 
 \subsection{Editing help}
 The language server (tinymist) gives completion, hover, go-to-definition and errors, and also
