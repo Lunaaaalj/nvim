@@ -1,0 +1,82 @@
+% How to read this manual (front matter, unnumbered).
+\chapter*{How to read this manual}\label{ch:reading}
+\addcontentsline{toc}{chapter}{How to read this manual}
+\markboth{How to read this manual}{}
+
+This manual explains how to use every feature of this Neovim configuration. Each chapter
+covers one feature and has the same parts, so you can skip straight to what you need:
+
+\begin{description}[leftmargin=3.2cm, labelwidth=3cm, style=sameline, font=\sffamily\small\bfseries]
+  \item[At a glance] what it is, the keys it lives under, what it needs installed, and the
+        source files, for when you want to change it;
+  \item[Quick start] the shortest way to use it, step by step;
+  \item[Keys and commands] everything you can press or type;
+  \item[How it behaves] the details: what happens when, and why;
+  \item[Settings and state] what you can change, and the files it keeps;
+  \item[When it breaks] symptoms and fixes.
+\end{description}
+
+Appendix~\ref{app:keys} lists every key of the configuration in one place, grouped as in the
+in-editor cheatsheet (\key{<leader>k}); each group links back to its chapter.
+
+\section*{Notation}
+
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+Written & Means\\
+\midrule
+\key{<leader>} & the leader key, \textbf{Space}. \key{<leader>dc} is Space, then \key{d}, then
+\key{c}, typed in sequence (not held). The README writes it \texttt{␣}.\\
+\key{<localleader>} & the local leader, \textbf{backslash} (\texttt{\textbackslash}); used by a few
+filetype plugins.\\
+\key{<C-x>} & Control and \key{x} together. \key{<S-Tab>} is Shift-Tab, \key{<M-x>} Option-x.\\
+\key{<CR>} / \key{<Esc>} / \key{<Tab>} / \key{<BS>} & Enter, Escape, Tab, Backspace.\\
+\key{:Command} & an Ex command: type it after \key{:} and press Enter.\\
+\s{lua/debugger/} & a path in the configuration, relative to \s{~/.config/nvim}.\\
+\bottomrule
+\end{tabularx}
+
+Many keys exist only in some buffers: the notebook keys only in notebooks, the LaTeX keys
+only in \s{.tex} files. Chapters say so when that is the case. \key{<leader>?} searches every
+key that exists in the current buffer, right now.
+
+\section*{Boxes}
+
+\begin{tip}
+A shortcut or a better way to do something.
+\end{tip}
+
+\begin{warn}
+Something that can surprise you or lose work.
+\end{warn}
+
+\section*{Where Neovim keeps things}
+
+Chapters name files by their Neovim location, \s{stdpath("…")}. On this Mac they are:
+
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
+\toprule
+Name & Path & What lives there\\
+\midrule
+\s{stdpath("config")} & \s{~/.config/nvim} & this configuration (a git repository)\\
+\s{stdpath("data")} & \s{~/.local/share/nvim} & plugins (lazy.nvim), Mason's tools, Jupyter kernel specs\\
+\s{stdpath("state")} & \s{~/.local/state/nvim} & what the config remembers: colour scheme, breakpoints,
+debug targets, sessions\\
+\s{stdpath("cache")} & \s{~/.cache/nvim} & things that can be rebuilt: rendered pages, GitHub stats,
+compiled helpers\\
+\bottomrule
+\end{tabularx}
+
+Deleting anything under \s{state} or \s{cache} is safe: the config starts from its defaults
+for that feature. Appendix~\ref{app:state-files} lists every file.
+
+\section*{Other help}
+
+\begin{itemize}
+  \item \key{<leader>k} opens the key cheatsheet in a float; \key{<leader>?} searches every
+        mapping.
+  \item \key{:help nvim-config}, \key{:help nvim-keymaps}, \key{:help nvim-plugins} and
+        \key{:help nvim-notebooks} are the in-editor reference.
+  \item This PDF is \s{docs/manual.pdf} in the configuration; \key{:e docs/manual.pdf} from
+        the config directory opens it inside Neovim (chapter~\ref{ch:pdf-viewer}).
+\end{itemize}

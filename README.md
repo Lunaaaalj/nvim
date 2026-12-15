@@ -208,7 +208,7 @@ nvim   # lazy.nvim bootstraps itself; Mason installs servers, formatters and deb
 
 <br>
 
-Everything above is written down properly inside the editor: `:help nvim-config`, `:help nvim-keymaps`, `:help nvim-plugins` and `:help nvim-notebooks`.
+Everything above is written down properly in the [manual](docs/manual.pdf) (a PDF: every feature, step by step, plus every key), and inside the editor: `:help nvim-config`, `:help nvim-keymaps`, `:help nvim-plugins` and `:help nvim-notebooks`.
 
 <br>
 

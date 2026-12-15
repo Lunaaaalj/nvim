@@ -1,0 +1,124 @@
+% Preamble of the manual. Lifted from the old docs/debugging-guide.tex so the
+% debugging chapter keeps its look; LuaLaTeX only (fontspec, \directlua).
+
+\usepackage{fontspec}
+% The editor's glyphs (● ◆ ◇ ✕ ▶ ␣ ⏎ …) come from JetBrains Mono Nerd Font,
+% with Menlo / Apple Symbols / Zapf Dingbats as fallbacks for anything it lacks.
+\directlua{luaotfload.add_fallback("symfb", {"Menlo:mode=node;", "Apple Symbols:mode=node;", "Zapf Dingbats:mode=node;"})}
+% The body and heading fonts are fontspec's defaults (Latin Modern), with the same
+% fallbacks, because cheatsheet descriptions use symbols like ⏎ ⇥ outside \texttt.
+\setmainfont{Latin Modern Roman}[RawFeature={fallback=symfb}]
+\setsansfont{Latin Modern Sans}[RawFeature={fallback=symfb}]
+\setmonofont{JetBrainsMono Nerd Font}[Scale=MatchLowercase, RawFeature={fallback=symfb;-calt;-liga}]
+\usepackage{microtype}
+\usepackage[margin=2.1cm, headheight=14pt]{geometry}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{positioning,calc}
+\usepackage[most]{tcolorbox}
+\usepackage{titlesec}
+\usepackage{xurl}
+\usepackage[hidelinks, bookmarksnumbered, bookmarksopen, bookmarksopenlevel=0]{hyperref}
+
+\setlist{itemsep=1pt,topsep=3pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\renewcommand{\arraystretch}{1.2}
+\emergencystretch=3em
+\sloppy
+
+%-----------------------------------------------------------------------------
+% Colours
+\definecolor{accent}{HTML}{B5762A}
+\definecolor{ink}{HTML}{2B2B2B}
+\definecolor{muted}{HTML}{6B6B6B}
+\definecolor{rule}{HTML}{BBBBBB}
+\definecolor{bpred}{HTML}{C0392B}
+\definecolor{bpyellow}{HTML}{B7860B}
+\definecolor{bpblue}{HTML}{2E6DA4}
+\definecolor{band}{HTML}{F3E6D3}
+\definecolor{tipbg}{HTML}{F6F1EA}
+\definecolor{warnbg}{HTML}{FBEDEA}
+\definecolor{stubbg}{HTML}{F2F2F2}
+
+%-----------------------------------------------------------------------------
+% Inline markup
+% \key{<leader>dc}: a key or command; \s{debug.cwd}: a setting, path or code.
+% Both \detokenize their argument, so write keys as typed — but a % or an
+% unbalanced brace still breaks them (TeX reads those before \detokenize).
+\newcommand{\key}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\s}[1]{\texttt{\detokenize{#1}}}
+% \kb{...}: a key whose text is already escaped (generated/keys.tex uses it).
+\newcommand{\kb}[1]{\texttt{#1}}
+\newcommand{\trust}{\textcolor{bpred}{\textsf{\scriptsize\bfseries trust}}}
+\newcommand{\ft}{\textcolor{bpblue}{\textsf{\scriptsize\bfseries ft}}}
+
+%-----------------------------------------------------------------------------
+% Boxes
+\newtcolorbox{tip}[1][Tip]{enhanced, breakable, colback=tipbg, colframe=accent, boxrule=0pt,
+  leftrule=2.5pt, arc=0pt, left=6pt, right=6pt, top=4pt, bottom=4pt,
+  fonttitle=\sffamily\bfseries\small, coltitle=accent, title=#1, attach title to upper={\ \ }}
+\newtcolorbox{warn}[1][Watch out]{enhanced, breakable, colback=warnbg, colframe=bpred, boxrule=0pt,
+  leftrule=2.5pt, arc=0pt, left=6pt, right=6pt, top=4pt, bottom=4pt,
+  fonttitle=\sffamily\bfseries\small, coltitle=bpred, title=#1, attach title to upper={\ \ }}
+
+% \begin{glance} ... \end{glance}: the "at a glance" block that opens every
+% chapter (what it is, the source files, what it needs).
+\newtcolorbox{glance}{enhanced, breakable, colback=white, colframe=rule, boxrule=0.4pt,
+  arc=0pt, left=8pt, right=8pt, top=6pt, bottom=6pt,
+  fonttitle=\sffamily\bfseries\small, coltitle=muted, colbacktitle=white,
+  title={At a glance}, attach boxed title to top left={xshift=6pt, yshift=-6pt},
+  boxed title style={boxrule=0pt, colback=white}}
+
+% \stub{what the chapter will cover}: placeholder for a chapter not written yet.
+\newcommand{\stub}[1]{%
+  \begin{tcolorbox}[enhanced, colback=stubbg, colframe=muted, boxrule=0pt, leftrule=2.5pt,
+    arc=0pt, left=6pt, right=6pt, top=4pt, bottom=4pt]
+  \textsf{\small\bfseries\textcolor{muted}{Not written yet.}}\ \ {\small #1}
+  \end{tcolorbox}}
+
+%-----------------------------------------------------------------------------
+% Key tables: \begin{keytable} \key{x} & does y\\ ... \end{keytable}
+\newenvironment{keytable}
+  {\begin{longtable}{@{}>{\raggedright\arraybackslash}p{5.2cm} >{\raggedright\arraybackslash}p{11.1cm}@{}}
+   \toprule Key & Action\\ \midrule \endhead \bottomrule \endfoot}
+  {\end{longtable}}
+
+%-----------------------------------------------------------------------------
+% Code listings
+\lstdefinelanguage{json}{morestring=[b]", stringstyle=\color{ink}, comment=[l]{//},
+  commentstyle=\color{muted}\itshape, literate={:}{{\textcolor{accent}{:}}}1}
+\lstset{basicstyle=\ttfamily\small, columns=fullflexible, keepspaces=true, frame=leftline,
+  framerule=1.5pt, rulecolor=\color{rule}, xleftmargin=10pt, framexleftmargin=6pt,
+  aboveskip=6pt, belowskip=6pt, upquote=true, showstringspaces=false, extendedchars=true}
+
+%-----------------------------------------------------------------------------
+% Headings: sans, the number in the accent colour, no "Chapter N" line.
+\titleformat{\part}[display]{\centering\sffamily}
+  {\Large\textcolor{accent}{Part \thepart}}{8pt}{\Huge\bfseries}
+\titleformat{\chapter}[hang]{\sffamily\huge\bfseries}
+  {\textcolor{accent}{\thechapter}}{14pt}{}
+\titlespacing*{\chapter}{0pt}{0pt}{18pt}
+\titleformat{\section}{\sffamily\Large\bfseries}{\textcolor{accent}{\thesection}}{10pt}{}
+\titleformat{\subsection}{\sffamily\large\bfseries}{\textcolor{accent}{\thesubsection}}{8pt}{}
+\titleformat{\subsubsection}{\sffamily\normalsize\bfseries}{}{0pt}{}
+\setcounter{tocdepth}{1}
+
+%-----------------------------------------------------------------------------
+% Page style
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\chaptermark}[1]{\markboth{#1}{}}
+\fancyhead[L]{\small\sffamily\nouppercase{\leftmark}}
+\fancyhead[R]{\small\sffamily\textcolor{muted}{\texttt{\textasciitilde/.config/nvim}}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\small\thepage}\renewcommand{\headrulewidth}{0pt}}

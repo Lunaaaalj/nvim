@@ -175,6 +175,10 @@ Neovim already detects `*.typ` as filetype `typst`. **tinymist** (mason) does LS
 - **Integrations:** the viewer is source-agnostic. A preview passes `integration` (a module with `live`/`toggle_live`, enabling the `z`/`f` keys), `inverse` (defaults to SyncTeX), `title` and `store_key` to `V.new`. `status` is `{ kind = "error"|"busy", text }`. Sessions handle all previews (`g:Session_pdfview = {tex=…, md=…, typst=…}`).
 - It deliberately does not use image.nvim, whose global `max_height = 12` (sized for Molten) would clip a page.
 
+### Manual
+
+`docs/manual/` is the user manual, a LuaLaTeX book (`manual.tex` + `preamble.tex`, one `chapters/NN-<label>.tex` per feature in six `\part`s, `appendices/`), built by `make -C docs/manual` (= `make gen` + `latexmk` into `build/`, gitignored, then copied to the committed `docs/manual.pdf`); `make check` also fails on undefined references and overfull boxes over 20 pt. It is written for the user, about *using* things; the sections above are the implementation notes, so don't copy internals into it. Every chapter has the same parts (a `glance` box, quick start, keys and commands, how it behaves, settings and state, when it breaks); unwritten ones are `\stub{…}`. Its `\label{ch:<label>}` must match the `chapter = "ch:<label>"` of the cheatsheet section it explains: **`appendices/a-keys.tex` inputs `generated/keys.tex`, which `scripts/manual-gen.lua` (`nvim -l`) generates from `cheatsheet.lua`** with back-links to those labels; never edit it by hand. The generator escapes LaTeX itself: `\key{}`/`\s{}` (hand-written text) are `\detokenize`, which a `%` or an unbalanced brace still breaks. Body, sans and mono fonts share a luaotfload fallback chain (Menlo, Apple Symbols), so glyphs like `⏎ ⇥ ● ▶` work outside `\texttt` too. The debugging chapter (24) is the former `docs/debugging-guide.tex`. The wiki that preceded the manual is archived outside the repo (`~/Documents/nvim-wiki-archive.tar.gz`) as source material for unwritten chapters.
+
 ## Adding a plugin
 
 Create a new file in `lua/plugins/` returning a lazy.nvim spec:
@@ -192,9 +196,9 @@ lazy.nvim auto-imports everything under `lua/plugins/`.
 
 Leader: `<Space>`, localleader: `\`
 
-`<leader>?` opens a live searchable list of all maps (Telescope). `<leader>k` opens a hand-curated cheatsheet floating window defined in `lua/defaults/cheatsheet.lua` — keep its `sections` table in sync when you add/change keymaps.
+`<leader>?` opens a live searchable list of all maps (Telescope). `<leader>k` opens the cheatsheet float from `lua/defaults/cheatsheet.lua`, whose `sections` table is **the one list of keys**: the float, the dashboard's daily tip and the manual's keys appendix all read it. Each section is `{ name, rows, chapter = "ch:<label>" }`, the manual chapter that explains it.
 
-The authoritative human-facing reference is the in-editor `:help` documentation under `doc/` (`:help nvim-config`, `:help nvim-keymaps`, `:help nvim-plugins`, `:help nvim-notebooks`). When you add or change a keymap/plugin, update the matching `doc/*.txt` file — tags rebuild automatically on startup when `doc/tags` is absent (see `lua/defaults/init.lua`), or run `:helptags doc` manually.
+The authoritative human-facing reference is the in-editor `:help` documentation under `doc/` (`:help nvim-config`, `:help nvim-keymaps`, `:help nvim-plugins`, `:help nvim-notebooks`). The detailed guide is the PDF manual (see **Manual** above). When you add or change a keymap/plugin, update `cheatsheet.lua`, the matching `doc/*.txt` file and the manual chapter, then run `make -C docs/manual` — tags rebuild automatically on startup when `doc/tags` is absent (see `lua/defaults/init.lua`), or run `:helptags doc` manually.
 
 | Key                                                       | Action                                                                                                                 |
 | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
