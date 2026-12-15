@@ -1,4 +1,94 @@
 % Claude Code
 \chapter{Claude Code}\label{ch:claude}
 
-\stub{The Claude Code split, chats in ordinary buffers, resuming past sessions, the neo-tree Claude tab.}
+\begin{glance}
+\begin{description}[leftmargin=2.6cm, labelwidth=2.4cm, style=sameline, font=\sffamily\small\bfseries]
+  \item[What] Claude Code inside Neovim, connected to the editor (it sees your selection and open
+        files, and its edits arrive as diffs): one Claude in a panel, or any number of chats in
+        ordinary buffers, with past sessions listed in the file tree.
+  \item[Keys] \key{<leader>a…}.
+  \item[Needs] \s{claude} (Claude Code), logged in.
+  \item[Source] \s{lua/plugins/claude.lua} (the panel, claudecode.nvim), \s{lua/claude_chats/}
+        (chats in buffers and the tree's Claude tab).
+\end{description}
+\end{glance}
+
+\section{Quick start}
+
+\begin{enumerate}
+  \item \key{<leader>ac} opens Claude in the panel column on the right.
+  \item In your file, select a few lines and press \key{<leader>as}: Claude receives them as
+        context. Ask your question in the panel.
+  \item When Claude proposes an edit, a diff opens. \key{<leader>aa} accepts it,
+        \key{<leader>ad} rejects it.
+  \item For a second conversation at the same time, \key{<leader>an} starts a chat in a buffer
+        in the current window.
+\end{enumerate}
+
+\section{Keys}
+
+\begin{keytable}
+\key{<leader>ac} / \key{<leader>af} & show or hide / focus the Claude panel\\
+\key{<leader>ar} / \key{<leader>aC} & in the panel: resume a past session / continue the last
+one\\
+\key{<leader>am} & choose the model\\
+\key{<leader>ab} & add the current buffer to Claude's context\\
+\key{<leader>as} & in visual mode: send the selection; in the file tree, oil or the columns: add
+the file under the cursor\\
+\key{<leader>aa} / \key{<leader>ad} & accept / reject the proposed diff\\
+\key{<leader>an} & a new chat in a buffer, in the current window\\
+\key{<leader>aR} & pick a past session and resume it in a buffer\\
+\key{<leader>al} & the Claude tab of the file tree: running and recent chats\\
+\end{keytable}
+
+In the Claude tab: \key{<CR>} or \key{l} opens a chat (focuses it if running, resumes it
+otherwise), \key{a} or \key{n} starts one, \key{d} stops a running one (it stays under Recent,
+resumable), \key{w}/\key{s}/\key{S}/\key{t} open it in a chosen window / vertical split /
+horizontal split / tab, \key{R} refreshes.
+
+\section{The panel or chats?}
+
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+The panel & one Claude, always in the same place on the right; good for quick questions
+next to your code\\
+Chats in buffers & as many as you like, each a buffer you can put in any window, switch to
+with \key{<Tab>} or \key{<leader>fb}, and resume later; good for longer tasks running side by
+side\\
+\bottomrule
+\end{tabularx}
+
+Both are connected to the editor in the same way: selections, open files and diffs work in
+each.
+
+\section{How it behaves}
+
+\begin{itemize}
+  \item \textbf{Edits as diffs}: a proposed change opens as a side-by-side diff; accepting it
+        writes the file and closes the diff.
+  \item \textbf{Past sessions} come from Claude Code's own logs, per directory. A session's
+        title is the one you gave it (\s{/rename}), else Claude's, else your last prompt.
+  \item \textbf{Stopping is not deleting}: \key{d} in the Claude tab ends a chat; its log stays
+        and it can be resumed.
+  \item \textbf{Chats keep running when hidden}: they are terminals, so \key{:q} only hides
+        them (chapter~\ref{ch:windows}).
+  \item \textbf{Other features open chats too}: the writing companion (\key{<leader>Wc},
+        chapter~\ref{ch:writing}), ``work on this issue'' on GitHub
+        (chapter~\ref{ch:github}), and \key{1} on the HUD dashboard
+        (chapter~\ref{ch:dashboard}).
+  \item \textbf{Sounds}: with sound cues on (chapter~\ref{ch:sounds}), Claude starting, finishing
+        and waiting for you each have a sound, and the chatter switch adds soft ticks while it
+        writes and a watch ticking while it works.
+\end{itemize}
+
+\section{When it breaks}
+
+\begin{description}[leftmargin=0.6cm, style=nextline]
+  \item[Claude doesn't see the selection or can't open diffs.] The connection to Neovim isn't
+        up: open Claude through these keys (not \s{claude} typed in a shell), or run \s{/ide}
+        inside Claude to connect.
+  \item[No past sessions are listed.] Sessions are per directory: \key{:pwd} must be the
+        directory where they were started.
+  \item[No sounds from Claude.] The sounds come from hooks in \s{~/.claude/settings.json} that
+        only work when Claude runs inside Neovim; see chapter~\ref{ch:sounds}.
+\end{description}

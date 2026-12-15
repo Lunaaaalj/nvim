@@ -1,4 +1,118 @@
 % Terminals and REPLs
 \chapter{Terminals and REPLs}\label{ch:terminals}
 
-\stub{Shells in toggleterm, the terminal picker and neo-tree tab, sending text, re-running commands, output to quickfix, the Python/Node/R REPLs.}
+\begin{glance}
+\begin{description}[leftmargin=2.6cm, labelwidth=2.4cm, style=sameline, font=\sffamily\small\bfseries]
+  \item[What] Numbered shells that know what they are running, a tab strip of every terminal,
+        sending code to them, re-running the last command, turning its output into a quickfix
+        list, and REPLs for Python, R and Node.
+  \item[Keys] \key{<C-\>}, \key{<leader>t…}.
+  \item[Needs] zsh (the shells report their state through prompt hooks).
+  \item[Source] \s{lua/terminals/}, \s{lua/plugins/toggleterm.lua}, \s{shell/zsh/.zshenv}.
+\end{description}
+\end{glance}
+
+\section{Quick start}
+
+\begin{enumerate}
+  \item Press \key{<C-\>}: a shell opens in the panel column on the right
+        (chapter~\ref{ch:windows}). Type a command.
+  \item \key{<C-h>} takes you back to your file; \key{<C-\>} hides the terminal, and again shows
+        it. The shell keeps running while hidden.
+  \item On a line of code, \key{<leader>tl} sends it to the terminal.
+  \item After \s{make} fails, \key{<leader>tq} turns its errors into a list you can jump
+        through.
+\end{enumerate}
+
+\section{Keys}
+
+\begin{keytable}
+\key{<C-\>} / \key{<leader>tt} & show or hide the last used terminal; \key{2<C-\>} shell 2;
+inside a terminal, \key{<C-\>} hides it\\
+\key{<leader>tn} / \key{<leader>t.} / \key{<leader>tg} & new shell in the current directory /
+the file's folder / the project's root\\
+\key{<leader>ts} & pick a terminal, with its output as preview (\key{<C-r>} rename, \key{<C-x>}
+kill, \key{<C-n>} new)\\
+\key{<leader>te} & the Terminals tab of the file tree\\
+\key{<leader>tf} / \key{<leader>th} & show the current terminal as a float / as a panel at the
+bottom (again: back)\\
+\key{<leader>tl} & send the line (with a count, several lines) or the selection to the last used
+terminal\\
+\key{<leader>tr} & run the last command again, without leaving your file\\
+\key{<leader>tq} & the last command's output as a quickfix list\\
+\key{<leader>tk} & kill the current terminal (asks when a command is running)\\
+\key{<leader>tm} & rename it (empty: automatic name)\\
+\key{<leader>tp} / \key{<leader>tR} / \key{<leader>tN} & Python / R / Node REPL\\
+\key{<Esc><Esc>} & from typing in the terminal to normal mode (to scroll, search, copy)\\
+\key{<C-h>} / \key{<C-j>} / \key{<C-k>} / \key{<C-l>} & leave the terminal for the window in
+that direction\\
+\end{keytable}
+
+In the Terminals tab of the tree: \key{a} new, \key{d} kill, \key{r} rename, \key{f} float,
+\key{x} quickfix, \key{.} repeat the last command. The same actions exist as commands:
+\key{:TermNew [dir]}, \key{:TermRename [name]}, \key{:TermKill}, \key{:TermRepeat},
+\key{:TermQuickfix}, \key{:TermPick}.
+
+\section{How it behaves}
+
+\subsection{Numbers and names}
+Shells are numbered 1 to 99; a new one takes the first free number. The REPLs have their own
+numbers from 100, so a REPL never becomes ``shell 1''. A shell's name is the one you gave it
+(\key{<leader>tm}), else the command running in it, else its folder's name.
+
+\subsection{The tab strip}
+The bar at the top of each terminal lists every terminal as \s{number state name}, with the
+window's own underlined. A spinner means a command is running, \s{x} that the last one failed,
+a dot that there is output you haven't seen.
+
+\subsection{Neovim knows what each shell is doing}
+Shells started from Neovim load your normal zsh configuration, unchanged, plus small prompt
+hooks that tell Neovim the command being run, its exit status, the shell's directory, and
+where the command's output starts and ends. That is what lets:
+\begin{itemize}
+  \item \key{<leader>tr} repeat exactly the last command;
+  \item \key{<leader>tq} read only the last command's output, resolving its file paths from the
+        directory it ran in;
+  \item a command that ran five seconds or longer in a terminal you can't see announce when it
+        ends, and whether it failed;
+  \item the dashboard's needs-you strip list shells whose last command failed.
+\end{itemize}
+
+\begin{tip}
+The hooks only exist in the shell itself. Inside a REPL or a full-screen program (an editor,
+\s{htop}) Neovim sees no commands, so \key{<leader>tq} and the announcements don't apply there.
+\end{tip}
+
+\subsection{Sessions}
+Restoring a session (chapter~\ref{ch:windows}) starts the terminals again in their old folders
+with their names. Commands that were running are not restarted.
+
+\section{REPLs}
+
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+Key & REPL\\
+\midrule
+\key{<leader>tp} & IPython on the project's Python (chapter~\ref{ch:lsp}): the environment's own
+\s{ipython}, else one provided by \s{uv} on top of it (nothing is installed), else plain
+\s{python}\\
+\key{<leader>tR} & radian if it is installed, else \s{R}; your \s{.Rprofile} is still read\\
+\key{<leader>tN} & Node\\
+\bottomrule
+\end{tabularx}
+
+Send code with \key{<leader>tl}. Indented Python blocks arrive intact: Python 3.13 and later
+receive them as one paste, older versions have the blank lines inside blocks removed so a block
+doesn't end early. Plots made in a REPL open in an image split beside the code
+(chapter~\ref{ch:notebooks}).
+
+\section{When it breaks}
+
+\begin{description}[leftmargin=0.6cm, style=nextline]
+  \item[\key{<leader>tq} finds nothing.] The output had no compiler-style \s{file:line:} errors,
+        or the command ran inside a REPL rather than the shell.
+  \item[The tab strip shows no state.] The shell isn't zsh, or your zsh configuration replaces
+        the prompt hooks; \s{shell/zsh/.zshenv} explains what they need.
+  \item[The terminal ignores \key{<Esc>}.] One \key{<Esc>} goes to the program (many programs
+        use it); \key{<Esc><Esc>} leaves terminal mode.
+\end{description}

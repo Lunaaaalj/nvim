@@ -1,4 +1,126 @@
 % Writing and spelling
 \chapter{Writing and spelling}\label{ch:writing}
 
-\stub{The spell audit and the Claude writing companion: grammar, STYLE.md restyle and conformance, rigor review, reverse outline, rewrite, ask, chat.}
+\begin{glance}
+\begin{description}[leftmargin=2.6cm, labelwidth=2.4cm, style=sameline, font=\sffamily\small\bfseries]
+  \item[What] Spell checking with an audit that walks every mistake, and a Claude writing
+        companion: grammar, your house style (\s{STYLE.md}), a peer-review reading of the
+        argument, a reverse outline, rewriting and questions.
+  \item[Keys] \key{<leader>sa} (spelling), \key{<leader>W…} (writing), \key{<leader>us}.
+  \item[Needs] \s{claude} (Claude Code), logged in; no API key.
+  \item[Source] quill.nvim, a plugin written for this configuration
+        (\s{~/Downloads/GitHub/quill.nvim}, reference in \key{:help quill});
+        \s{lua/plugins/quill.lua} connects it.
+\end{description}
+\end{glance}
+
+\textbf{Nothing runs on its own}: your text leaves Neovim only when you press one of the
+\key{<leader>W} keys, and only the prose is sent.
+
+\section{Quick start: proofreading a paper}
+
+\begin{enumerate}
+  \item \textbf{Spelling}: \key{<leader>sa}. A float walks every misspelling: \key{1}–\key{9}
+        picks a suggestion, \key{a} adds the word to your dictionary, \key{S} ignores it,
+        \key{q} pauses.
+  \item \textbf{Grammar}: \key{<leader>Wg} (\key{<leader>WG} to include style and clarity).
+        Claude reads the document, then the findings are walked the same way.
+  \item \textbf{House style}: with a \s{STYLE.md} in the project, \key{<leader>WS} checks the
+        text against it, one finding at a time, each citing its rule.
+  \item \textbf{The argument}: \key{<leader>Wa} reads it as a peer reviewer would: unsupported
+        claims, overclaiming, inconsistent numbers, gaps in the method.
+  \item \textbf{Structure}: \key{<leader>Wo} shows what each paragraph does, in a panel.
+  \item \textbf{What's left}: \key{<leader>Wn} lists findings that need facts from you,
+        \key{<leader>Wl} those you left for later.
+\end{enumerate}
+
+\section{Spelling}
+
+Spell checking is on by itself in LaTeX, Markdown, Typst, git commit messages and plain text.
+
+\begin{keytable}
+\key{<leader>us} & spell checking on/off in this window\\
+\key{]s} / \key{[s} & next / previous misspelling\\
+\key{z=} & suggestions for the word\\
+\key{zg} / \key{zG} & add the word to your dictionary / accept it for this session only\\
+\key{<leader>sa} & the spell audit: walk every misspelling in a float\\
+\end{keytable}
+
+In the audit: \key{1}–\key{9} or \key{<CR>} replace, \key{R} replace every occurrence, \key{e}
+type the correction, \key{s} or \key{<Space>} skip, \key{S} ignore for the session, \key{a} add
+to your dictionary, \key{u} undo and go back, \key{q} pause (\key{<leader>sa} resumes). It visits
+exactly what \key{]s} visits, so code and LaTeX commands are left alone.
+
+\textbf{Language}: English, unless a file named \s{.spelllang} (or \s{.nvim/.spelllang}) sits in
+the document's folder or above it; its first line sets the languages, e.g. \s{es,en}. Missing dictionaries are offered
+for download. Words you add go to \s{spell/<language>.utf-8.add} in the configuration.
+
+\section{The writing companion}
+
+\begin{keytable}
+\key{<leader>Wg} / \key{<leader>WG} & grammar / grammar, style and clarity, for the whole
+document\\
+\key{<leader>Wp} & grammar of this paragraph only\\
+\key{<leader>WS} & check the text against \s{STYLE.md}, finding by finding\\
+\key{<leader>Ws} & restyle: rewrite each paragraph to follow \s{STYLE.md}, walked as word
+diffs\\
+\key{<leader>Wa} & rigor review: the argument, read as a peer reviewer\\
+\key{<leader>Wo} & reverse outline: each paragraph's summary, role and problems, in a panel\\
+\key{<leader>Wr} / \key{<leader>Wq} & rewrite / ask about the paragraph or the selection\\
+\key{<leader>Wc} & a companion chat in a split: Claude, primed to read the file\\
+\key{<leader>Wl} / \key{<leader>Wn} & findings left for later / needing your input, in a
+list\\
+\key{<leader>Wm} & choose the model and effort of a task, for this session\\
+\key{<leader>Wd} / \key{<leader>Wx} & show or hide the findings as diagnostics / clear them\\
+\end{keytable}
+
+\key{:Writing <task> [model=… effort=…]} does the same from the command line, e.g.
+\key{:Writing rigor model=opus} for one more thorough run.
+
+\subsection{Walking findings}
+Every walk uses the same keys:
+\begin{keytable}
+\key{1}–\key{4} & accept that suggestion\\
+\key{e} & edit the suggestion before applying it\\
+\key{s} & skip\\
+\key{l} & leave for later: it returns after the new findings next time\\
+\key{d} & dismiss for good\\
+\key{u} & undo\\
+\key{t} & talk about it: type a message, read Claude's reply; its new suggestion becomes
+\key{1} (grammar, style and rigor walks)\\
+\key{m} & insert a \s{TODO(review)} comment under the passage\\
+\key{q} & pause; the same key resumes\\
+\end{keytable}
+
+Findings are diagnostics too, so \key{]d}, Trouble and the sign column show them
+(chapter~\ref{ch:lsp}). In the outline panel, \key{]f}/\key{[f} jump between flagged
+paragraphs.
+
+\section{How it behaves}
+
+\begin{itemize}
+  \item \textbf{The style guide} is the nearest \s{STYLE.md} above the file. Commit it with the
+        project so everyone writing there shares it.
+  \item \textbf{It never invents facts.} A suggestion that would add a number, a citation or a
+        placeholder the document doesn't have is held back, and the finding is marked
+        \emph{needs input}. Give it the fact with \key{t}, or leave a TODO with \key{m}.
+        \key{<leader>Wn} lists them, and the statusline counts them.
+  \item \textbf{Only what changed is sent again}: results are kept per paragraph.
+  \item \textbf{What is sent}: the prose, its language, the words of your dictionary (as a
+        glossary), and the style guide.
+  \item \textbf{Models}: grammar, outline, rigor, rewrite and ask use Haiku; the style check,
+        restyle and talk use Sonnet. \key{<leader>Wm} or \s{model=} change that.
+  \item The rewrite menu has a ``Translate to Spanish'' entry.
+\end{itemize}
+
+\section{When it breaks}
+
+\begin{description}[leftmargin=0.6cm, style=nextline]
+  \item[``claude not found'' or a login error.] \key{:checkhealth writing} checks \s{claude}
+        and the login. Log in by running \s{claude} once in a terminal.
+  \item[\key{<leader>WS} says there is no style guide.] There is no \s{STYLE.md} in the file's
+        folder or above it.
+  \item[The spell audit skips a word you see underlined.] It is in a code span or a LaTeX
+        command; those are never checked.
+  \item[Words in another language are all marked.] Add a \s{.spelllang} file (e.g. \s{es,en}).
+\end{description}
