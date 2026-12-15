@@ -894,4 +894,3 @@ are also diagnostics (sources "claude", "conform", "restyle" and "rigor"), so ]d
 column show them.
 
  vim:tw=78:ts=8:noet:ft=help:norl:
-</content>
