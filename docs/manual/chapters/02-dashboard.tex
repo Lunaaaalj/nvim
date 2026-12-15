@@ -1,4 +1,209 @@
 % The dashboard
 \chapter{The dashboard}\label{ch:dashboard}
 
-\stub{The start screen: clock, continue, recent files, GitHub, sessions and the other modules; the number keys; the reveal animation; the background art pieces and their picker.}
+\begin{glance}
+\begin{description}[leftmargin=2.6cm, labelwidth=2.4cm, style=sameline, font=\sffamily\small\bfseries]
+  \item[What] The start screen: what time it is, what needs you, where you left off, and one-key
+        ways to get anywhere. Behind it, optional generative art.
+  \item[Keys] single letters and digits on the dashboard; \key{<leader>ua} / \key{<leader>uA}
+        for the art.
+  \item[Needs] \s{gh}, logged in, for the GitHub parts (optional); \s{rg} for the TODO counts.
+  \item[Source] \s{lua/plugins/snacks.lua} (keys), \s{lua/header_art/} (the modules and the
+        art), \s{lua/defaults/dashboard_data.lua} (GitHub data).
+\end{description}
+\end{glance}
+
+The dashboard appears when Neovim starts without a file, and when \key{:q} closes the last
+buffer (chapter~\ref{ch:windows}). \key{:q} on the dashboard quits Neovim.
+
+\section{Quick start}
+
+\begin{enumerate}
+  \item Run \s{nvim} with no file.
+  \item Look at the \textbf{Continue} module: your last project sessions, each with the file you
+        were editing. Press \key{1} to resume the first one: its windows, buffers, terminals and
+        preview come back.
+  \item Or press \key{r} for a recent file, \key{f} to find a file here, \key{d} to jump to any
+        directory, \key{R} to jump to any git repository.
+\end{enumerate}
+
+\section{Keys}
+
+\begin{keytable}
+\key{f} / \key{g} & find a file / search text (live grep) in the current directory\\
+\key{r} & recent files\\
+\key{n} & a new, empty buffer, in insert mode\\
+\key{s} & restore the session saved for this directory\\
+\key{c} & find a file in the configuration itself\\
+\key{p} & projects you have worked in\\
+\key{d} & pick any directory under your home folder and \key{:cd} into it\\
+\key{R} & the same, but only git repositories (worktrees included)\\
+\key{G} & GitHub: the GitHub float (chapter~\ref{ch:github}) when the current directory is a
+GitHub repository; otherwise a picker of your review requests, pull requests and issues, which
+open in the browser\\
+\key{1}–\key{4} & resume the first to fourth session in Continue\\
+\key{5} / \key{6} / \key{7} & music player (chapter~\ref{ch:music}) / LSP menu (info, log,
+restart a server) / diagnostics list\\
+\key{0} & a new shell (chapter~\ref{ch:terminals})\\
+\key{j} / \key{k}, \key{<CR>} & move over the module rows; \key{<CR>} opens the row under the
+cursor (a file, a session, a pull request\dots)\\
+\key{l} / \key{m} & \key{:Lazy} / \key{:Mason}\\
+\key{q} & quit Neovim\\
+\key{<leader>ua} & background art on or off\\
+\key{<leader>uA} & pick the background art, with a live preview\\
+\end{keytable}
+
+The key hints along the bottom are a reminder of the most used ones. Some module titles carry
+a small badge, the key that opens their full view (\key{G} on GitHub, \key{6} on Editor,
+\key{7} on Attention).
+
+\begin{tip}[Directories follow you out]
+\key{d} and \key{R} search your home folder as you type (hidden folders are skipped, except
+\s{~/.config}). If you installed the shell wrapper from chapter~\ref{ch:overview}, quitting
+Neovim afterwards leaves your shell in that directory.
+\end{tip}
+
+\section{The modules}
+
+The dashboard is a set of small modules in two columns (one column in a window under 100
+columns wide). Each module redraws only when its data changes, so an idle dashboard costs
+almost nothing.
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{13.7cm}@{}}
+\toprule
+Module & Shows\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Clock & The time in large seven-segment digits, the date, week and day of the year, a dot
+that pulses once a second, and the \textbf{needs you} strip: review requests waiting for you,
+failing CI runs, shells whose last command failed. ``nothing right now'' when all is quiet.\\
+Continue & Your last project sessions, each with its branch and the file you were in.
+\key{<CR>} or its number resumes it.\\
+Recent & Recently used files of the current project.\\
+Notes & The first lines of your scratch notes file, \s{~/.local/share/nvim/dashboard-notes.md};
+ticked checkboxes are dimmed. Hidden when the file doesn't exist; create it to see it.\\
+Project & The current directory: its branch and last commit.\\
+GitHub & Review requests, your open pull requests with their check state, and issues assigned
+to you. \key{<CR>} opens one in the browser.\\
+Sessions & Running terminals (last command and its exit code) and Claude chats, live ones
+first, then recent ones for this directory. \key{<CR>} opens one.\\
+Attention & Counts of \s{TODO}, \s{FIXME}, \s{HACK} and \s{BUG} comments in the project, next to
+the diagnostics count, and the first \s{FIXME}s. Not computed in your home folder.\\
+Editor & Language servers running, diagnostics, buffers, startup time.\\
+Log & The last editor events: files written, servers attached, directory changes, terminals,
+colour scheme changes.\\
+System & Battery and load average.\\
+Activity & The last twelve weeks of GitHub contributions as a small heat map.\\
+Tip & One key from the cheatsheet, a different one each day.\\
+Keys & The key hints, as keycaps.\\
+\end{longtable}
+
+When the window is too short for everything, modules are left out in a fixed order: Notes
+first, then Recent, Project, Tip, Activity, System, Editor, Continue, Log, Attention, Sessions,
+and GitHub last.
+
+\subsection{The reveal}
+When the dashboard first appears it draws itself in with a diagonal wipe, about a second
+long. \key{:HeaderArt boot <style>} replays it in another style: \s{wipe}, \s{cascade} (module
+after module), \s{sweep} (rows top-down), \s{type} (line by line) or \s{none}.
+
+\subsection{The GitHub data}
+The GitHub module, the needs-you strip and the activity map share one request to GitHub
+(through \s{gh}), made in the background and kept for 30 minutes in
+\s{~/.cache/nvim/dashboard/stats.json}. Opening the dashboard never waits for it: it shows
+what is cached and updates when the answer arrives. Without \s{gh}, or before \s{gh auth
+login}, those parts are simply absent.
+
+\section{Background art}
+
+Instead of the calm modules, the dashboard can show one of 29 animated pieces behind its
+text. \key{<leader>uA} (\key{:HeaderArt pick}) lists them with an animated preview; the
+dashboard behind the picker switches as you move, \key{<CR>} keeps the choice, \key{<Esc>}
+puts the old one back. \key{<leader>ua} turns the art off entirely, leaving a plain header.
+The choice is remembered across restarts.
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{13.7cm}@{}}
+\toprule
+Set & Pieces\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Default & \s{hud-static}: the modules described above, no animation.\\
+Fields & \s{plasma}, \s{torus}, \s{orb}, \s{rings}, \s{flow}, \s{terrain}.\\
+Spirals and surfaces & \s{galaxy} and \s{galaxies} (stars around spiral arms), \s{descent} (a loss
+surface with gradient probes rolling down it), \s{spiral}.\\
+Sketches & \s{hilbert}, \s{rain}, \s{aurora}, \s{turing} (reaction-diffusion), \s{attention},
+\s{kmeans}, \s{matrix}, \s{warp}, \s{life}.\\
+Concrete signal & \s{horizon}, \s{megacity}, \s{phosphor}, \s{radar}, \s{circuit}, \s{glitch},
+\s{tunnel}, \s{monolith}, \s{wireframe}.\\
+HUD & \s{hud}: a full heads-up display (below).\\
+\end{longtable}
+
+\begin{warn}[Animation has a cost]
+An animated piece redraws the whole window 30 times a second, about 300 KB/s of terminal
+output while the dashboard is visible. The animation stops when Neovim loses focus or the
+dashboard is hidden. \s{hud-static} sends a few hundred bytes a minute.
+\end{warn}
+
+\subsection{The HUD}
+\s{hud} surrounds the dashboard's content with instruments: edge rulers, a heading tape, a
+simulated terminal, live readouts (Neovim version, plugins, memory, load, language servers,
+diagnostics), a spectrum, a waveform, a map of your buffers, an event log, and in a full-screen
+window a globe, an icosahedron, an orrery of language servers and a helix spelling the current
+commit. The clock becomes an instrument panel with seconds.
+
+When the dashboard is the only window, the number keys bring the HUD's modules to life:
+
+\begin{keytable}
+\key{0} & the terminal panel becomes a real shell\\
+\key{1} & the event log becomes a Claude chat; it grows while it has focus\\
+\key{2} & walk your buffers on the buffer map: \key{<CR>} opens one, \key{d} deletes an
+unmodified one\\
+\key{3} & peek at the last file you edited, over the hex dump\\
+\key{4} & lazygit, over the whole HUD\\
+\key{5} / \key{6} / \key{7} & music player / LSP menu / diagnostics, as with \s{hud-static}\\
+\key{<C-q>} or \key{q} & give the module back; the shell or chat keeps running, and the same
+key shows it again\\
+\key{O} & pop the session out into the dashboard's window\\
+\end{keytable}
+
+\subsection{Other settings}
+\key{:HeaderArt} takes, besides \s{pick}: \s{toggle}, \s{next} (the next piece), \s{piece
+<name>}, \s{boot <style>}, and for the current session only \s{charset} (\s{classic},
+\s{blocks}, \s{dots}, \s{binary}), \s{fps}, \s{speed}, \s{brightness}, \s{steps}, \s{halo} (keep
+the art away from the text) and \s{animate} (one still frame).
+
+\section{Settings and state}
+
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+File & Holds\\
+\midrule
+\s{~/.local/state/nvim/header_art.json} & the chosen piece and whether the art is on\\
+\s{~/.cache/nvim/dashboard/stats.json} & the GitHub data (30 minutes)\\
+\s{~/.local/share/nvim/dashboard-notes.md} & your notes, shown by the Notes module\\
+\bottomrule
+\end{tabularx}
+
+The defaults (piece, speed, frame rate, modules, which issues count: assigned to you or
+written by you) are at the top of \s{lua/plugins/snacks.lua}; your saved choice of piece wins
+over them.
+
+\section{When it breaks}
+
+\begin{description}[leftmargin=0.6cm, style=nextline]
+  \item[No GitHub module, no activity map.] \s{gh} is missing or not logged in: run
+        \s{gh auth status}. The data refreshes every 30 minutes; deleting
+        \s{~/.cache/nvim/dashboard/stats.json} forces a new request next time.
+  \item[The dashboard shows only some modules.] The window is too short; modules are dropped
+        from the least important up. Make the window taller, or use \key{<leader>uA} to see
+        the full layout in the preview.
+  \item[\key{1}–\key{4} do nothing.] There are no saved sessions yet. Sessions are saved when
+        you quit Neovim in a directory (chapter~\ref{ch:windows}).
+  \item[The art looks squashed or patchy.] The terminal font's cells are not about twice as
+        tall as wide, or the colour scheme's comment colour is very close to the background.
+        Try another \s{charset}, or a higher \s{brightness}.
+\end{description}

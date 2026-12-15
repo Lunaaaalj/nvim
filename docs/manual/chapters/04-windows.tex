@@ -1,4 +1,152 @@
 % Windows and layout
 \chapter{Windows and layout}\label{ch:windows}
 
-\stub{Splits, the panel column on the right, rebalancing, buffers and the bufferline, closing buffers without closing Neovim.}
+\begin{glance}
+\begin{description}[leftmargin=2.6cm, labelwidth=2.4cm, style=sameline, font=\sffamily\small\bfseries]
+  \item[What] Splits and moving between them; panels that stack in one column on the right so
+        the editor keeps its width; \key{:q} that closes a buffer instead of Neovim; buffers;
+        sessions saved per directory.
+  \item[Keys] \key{<C-h/j/k/l>}, \key{<leader>|}, \key{<leader>-}, \key{<Tab>},
+        \key{<leader>x}, \key{<leader>q…} (sessions), \key{<leader>uw}, \key{<leader>u=}.
+  \item[Source] \s{lua/layout/} (the panel column), \s{lua/defaults/bufclose.lua} (\key{:q}),
+        \s{lua/plugins/persistence.lua}, \s{lua/plugins/bufferline.lua}.
+\end{description}
+\end{glance}
+
+\section{Quick start}
+
+\begin{enumerate}
+  \item Open a file. Press \key{<leader>|} to split it side by side, \key{<C-l>} to move right,
+        \key{<C-h>} to come back.
+  \item Open a terminal (\key{<C-\>}, chapter~\ref{ch:terminals}): it opens as a column on the
+        right, and your editor keeps at least 88 columns. Open a second one: it stacks
+        \emph{under} the first instead of taking another column.
+  \item Press \key{<Tab>} to go to the next buffer, \key{<leader>x} to close this one. The
+        window stays and shows the next buffer.
+  \item Quit with \key{<leader>qq}. Next time, in the same directory, \key{<leader>qs} (or
+        \key{1} on the dashboard) brings everything back.
+\end{enumerate}
+
+\section{Keys}
+
+\begin{keytable}
+\key{<C-h>} / \key{<C-j>} / \key{<C-k>} / \key{<C-l>} & move to the window left / below /
+above / right; also straight out of a terminal, without \key{<C-\><C-n>} first\\
+\key{<leader>|} / \key{<leader>-} & split vertically / horizontally (any buffer, terminals
+too)\\
+\key{<leader>}\texttt{\textbackslash} & split along the window's longer side; press it again
+to keep tiling\\
+\key{<C-w>v} / \key{<C-w>s} & Neovim's own vertical / horizontal split\\
+\key{<C-w>o} / \key{<C-w>c} / \key{<C-w>=} & keep only this window / close it / even out the
+sizes\\
+\key{<C-w>H} / \key{J} / \key{K} / \key{L} & move the window to the far left / bottom / top /
+right\\
+\key{<C-w><} / \key{>} / \key{+} / \key{-} & narrower / wider / taller / shorter (with a count:
+\key{10<C-w>>})\\
+\key{<Tab>} / \key{<S-Tab>} & next / previous buffer\\
+\key{<leader>fb} & pick a buffer (Telescope): \key{<CR>} here, \key{<C-v>} in a vertical split,
+\key{<C-x>} in a horizontal one\\
+\key{<leader>x} & close the buffer, keep the window\\
+\key{:q} / \key{:q!} / \key{:wq} & close the buffer (below)\\
+\key{<leader>qq} & quit Neovim\\
+\key{<leader>uw} & automatic panel layout on/off\\
+\key{<leader>u=} & rebalance: the file tree and the panel column get their widths back, the
+editors share the rest\\
+\key{<leader>qs} / \key{<leader>ql} & restore this directory's session / the last session\\
+\key{<leader>qS} / \key{<leader>qd} & pick a session / don't save the session when quitting this
+time\\
+\end{keytable}
+
+\section{Closing buffers, not Neovim}
+
+In Neovim a \emph{buffer} is an open file and a \emph{window} is a view onto one. Plain Vim's
+\key{:q} closes the window, and in the last window that quits. Here \key{:q} closes the
+\textbf{buffer} instead:
+
+\begin{itemize}
+  \item In a split, a float, the file tree or with several tabs, \key{:q} is the usual
+        \key{:quit}: the window closes.
+  \item In the last editing window, the buffer goes and the window shows the next one: files
+        first, then terminals, most recently used first. When nothing is left, the dashboard
+        appears in that window; \key{:q} on the dashboard quits Neovim.
+  \item A modified buffer asks: Save, Discard or Cancel. \key{:q!} discards without asking,
+        \key{:wq} saves first.
+  \item Terminals are only hidden, never killed: their programs keep running, and
+        \key{<leader>ts} finds them again.
+\end{itemize}
+
+Panels (terminals, Claude, help, reference pages, previews) don't count as editing windows.
+So closing the file next to a terminal panel replaces the file with the next buffer rather
+than handing the whole screen to the terminal.
+
+\key{<leader>x} does the same as \key{:q} in every window. Only a whole \key{:q},
+\key{:q!}, \key{:wq} or \key{:wq!} typed on the command line is changed: \key{:quit},
+\key{:qa} and \key{:x} keep their usual meaning.
+
+\section{The panel column}
+
+Terminals (including Claude's), reference pages and \key{:vert help} open as \emph{panels}.
+Each of them used to open as a new full-height column, squeezing the editor further every time.
+Instead, panels share one column on the right:
+
+\begin{itemize}
+  \item The first panel becomes the right column, narrowed if needed so the editor keeps 88
+        columns (a panel is never narrower than 40).
+  \item Every further panel stacks below the ones already there, and the column's heights are
+        evened out.
+  \item The column keeps its width, including a width you set yourself with \key{<C-w><} or
+        \key{<C-w>>}.
+  \item Whenever the layout changes (a window closes, the terminal is resized, the file tree
+        opens), the file tree and the panel column return to their widths and the editors take
+        what is left.
+\end{itemize}
+
+A terminal at the bottom (\key{<leader>th}) and splits you make \emph{inside} the column stay
+where you put them.
+
+\begin{tip}
+If the layout ever ends up odd, \key{<leader>u=} puts it right. To get Neovim's own behaviour
+for a while, \key{<leader>uw} turns the automatic layout off (and on again).
+\end{tip}
+
+A split halves only the window you split; the others keep their sizes (\s{'equalalways'} is
+off). \key{<C-w>=} evens everything out when you want it.
+
+\section{Sessions}
+
+When you quit Neovim, the session of the current directory is saved: the windows, their
+buffers and sizes, the cursor positions. Restoring it brings back, as well:
+\begin{itemize}
+  \item your terminals, started fresh in the directories they were in, with their names;
+  \item the LaTeX, Typst or Markdown preview split (chapter~\ref{ch:pdf-viewer}).
+\end{itemize}
+Programs that were running in the terminals are not restarted.
+
+There are three ways back: \key{<leader>qs} in the directory, \key{<leader>ql} for the last
+session anywhere, and the dashboard's Continue module (\key{1}–\key{4},
+chapter~\ref{ch:dashboard}), which shows each session with the file you were editing.
+\key{<leader>qS} lists every saved session. \key{<leader>qd} before quitting leaves the saved
+session as it was, for when you opened something unrelated.
+
+\section{Settings and state}
+
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+Where & What\\
+\midrule
+\s{lua/layout/init.lua} & \s{editor_min} (88) and \s{panel_min} (40), the widths above\\
+\s{~/.local/state/nvim/sessions/} & one saved session per directory\\
+\bottomrule
+\end{tabularx}
+
+\section{When it breaks}
+
+\begin{description}[leftmargin=0.6cm, style=nextline]
+  \item[A panel opened as its own column.] Automatic layout is off (\key{<leader>uw}), or the
+        window isn't a panel (a normal file split never moves). \key{<leader>u=} rebalances.
+  \item[\key{:q} quit Neovim.] It was the dashboard, or \key{:quit}/\key{:qa} was typed.
+  \item[A restored session has empty terminals.] That is expected: the shells are new, in the
+        old directories; their scrollback isn't kept.
+  \item[\key{<leader>qs} does nothing.] No session was saved for this directory yet. Sessions
+        are saved when you quit, unless \key{<leader>qd} was pressed.
+\end{description}

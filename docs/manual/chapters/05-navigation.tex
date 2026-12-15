@@ -1,4 +1,210 @@
 % Finding your way
 \chapter{Finding your way}\label{ch:navigation}
 
-\stub{Telescope pickers, neo-tree and its tabs, the mini.files columns, dropbar breadcrumbs, git worktrees.}
+\begin{glance}
+\begin{description}[leftmargin=2.6cm, labelwidth=2.4cm, style=sameline, font=\sffamily\small\bfseries]
+  \item[What] Finding files and text (Telescope), the file tree (neo-tree), editable file
+        columns (mini.files, oil), breadcrumbs (dropbar), jumping on screen (Flash), folds,
+        pinned files (Harpoon), project-wide search and replace, git worktrees.
+  \item[Keys] \key{<leader>f…} find, \key{<leader>n} tree, \key{<leader>e} columns, \key{-}
+        parent folder, \key{<leader>;} breadcrumbs, \key{s} jump, \key{<leader>sr} replace.
+  \item[Needs] \s{rg} (ripgrep) for text search; \s{make} to build the fuzzy sorter.
+  \item[Source] \s{lua/plugins/}: \s{telescope.lua}, \s{neo-tree.lua}, \s{mini-files.lua},
+        \s{oil.lua}, \s{dropbar.lua}, \s{flash.lua}, \s{ufo.lua}, \s{harpoon.lua},
+        \s{grug-far.lua}; \s{lua/worktrees.lua}.
+\end{description}
+\end{glance}
+
+There are four ways to look at files, each for a different job:
+
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
+\toprule
+Tool & Key & Use it when\\
+\midrule
+Telescope & \key{<leader>ff} & you know part of the name\\
+neo-tree & \key{<leader>n} & you want the tree beside your code; it also holds the buffers,
+git, Claude and terminal tabs\\
+mini.files & \key{<leader>e} & you want to browse in columns with a preview, or rename, move
+and create files by editing text\\
+oil & \key{-} & you want the current file's folder as a buffer you can edit\\
+\bottomrule
+\end{tabularx}
+
+\section{Quick start}
+
+\begin{enumerate}
+  \item \key{<leader>ff}, type a few letters of a file name, \key{<CR>}.
+  \item \key{<leader>sr} to search a word across the project and replace it everywhere.
+  \item On screen, press \key{s} and two letters of where you want to go: labels appear at
+        every match; type the label to jump there.
+\end{enumerate}
+
+\section{Finding}
+
+\begin{keytable}
+\key{<leader>ff} & find files by name\\
+\key{<leader>ft} & \s{TODO}, \s{FIX}, \s{HACK}, \s{NOTE} comments in the project\\
+\key{<leader>fb} & open buffers\\
+\key{<leader>fd} & topics of the language references (chapter~\ref{ch:references})\\
+\key{<leader>sr} & search and replace across files (grug-far), the file filter prefilled with
+the current file's extension (\s{*.lua})\\
+\key{<leader>sR} & (visual mode) search and replace the selected text\\
+\key{<leader>?} & every key\\
+\key{]t} / \key{[t} & next / previous \s{TODO}-style comment in the file\\
+\end{keytable}
+
+Inside any Telescope picker: type to filter, \key{<C-n>}/\key{<C-p>} or the arrows to move,
+\key{<CR>} to open, \key{<C-v>}/\key{<C-x>} to open in a split, \key{<Esc>} to close.
+
+\subsection{Search and replace}
+\key{<leader>sr} opens a grug-far buffer with fields for the search, the replacement and the
+file filter. Results appear as you type, with the replacement shown inline. Edit the results
+buffer like any other text to change single lines; the buffer's help line lists the keys to
+replace all, sync edits and undo.
+
+\section{The file tree}
+
+\key{<leader>n} opens or closes neo-tree on the left. It follows the file you are editing:
+switching buffers reveals that file in the tree. The icons along the top are tabs:
+
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+Files & the directory tree\\
+Buffers & the open buffers\\
+Git & changed files only, with git actions: \key{ga} stage, \key{gu} unstage, \key{gr} revert,
+\key{gc} commit, \key{gp} push\\
+Claude & Claude chats of this directory (chapter~\ref{ch:claude})\\
+Terminals & the terminals (chapter~\ref{ch:terminals})\\
+\end{tabularx}
+
+Only icons show on the tabs; the active tab's name is written in the bufferline above the tree.
+
+\begin{keytable}
+\key{l} / \key{<CR>} & open a file, or expand a folder\\
+\key{h} & collapse the folder\\
+\key{w} & open in a window you choose by letter\\
+\key{s} / \key{S} / \key{t} & open in a vertical split / horizontal split / new tab\\
+\key{P} & preview the file in a float\\
+\key{a} / \key{d} / \key{r} & add a file (end the name with \s{/} for a folder) / delete /
+rename\\
+\key{c} / \key{m} & copy / move\\
+\key{Y} & copy the path: choose name, relative, home-relative, absolute or parent\\
+\key{gO} / \key{O} & show in Finder / open with the default app\\
+\key{F} / \key{g/} & find files / search text, only inside this folder\\
+\key{H} & show or hide dotfiles and ignored files\\
+\key{.} / \key{<BS>} & make this folder the root / go up a level\\
+\key{/} & filter the tree as you type\\
+\key{<leader>as} & add the file to Claude's context (chapter~\ref{ch:claude})\\
+\key{?} & every key of the tree\\
+\end{keytable}
+
+The colours carry information. Folders are bold and files plain; the file open in the editor
+is in the accent colour; dotfiles and ignored files are faint; a file's git state is the
+colour of its name (the Git tab keeps the letters \s{M}, \s{A}, \s{?}). A collapsed folder with
+changes inside shows a single dot. A folder with only one sub-folder is shown as one row
+(\s{lua/foo/bar}).
+
+\section{Columns: mini.files}
+
+\key{<leader>e} opens columns at the current file (press it again to close), \key{<leader>E}
+at the current directory. Each column is a folder; the last one previews the file under the
+cursor.
+
+\begin{keytable}
+\key{l} / \key{h} & into the folder or file / back out\\
+\key{<CR>} & open the file and close the columns\\
+\key{<C-v>} / \key{<C-x>} / \key{<C-t>} & open in a vertical split / horizontal split / tab\\
+\key{g.} & show or hide dotfiles\\
+\key{gy} & copy the path\\
+\key{gO} & show in Finder\\
+\key{=} & apply your edits to the disk\\
+\key{g?} & every key\\
+\end{keytable}
+
+The columns are text you can edit: change a name to rename, \key{o} and type a name for a new
+file (a trailing \s{/} makes a folder), \key{dd} to delete, \key{dd} and \key{p} in another
+folder to move. Nothing happens on disk until you press \key{=}, which lists the changes and
+asks first. Deleted files are not lost: they go to mini.files' own trash folder,
+\s{~/.local/share/nvim/mini.files/trash}. Git state colours the names, as in the tree.
+\key{<leader>as} adds the file under the cursor to Claude's context, here and in oil.
+
+\section{The parent folder: oil}
+
+\key{-} opens the current file's folder as a buffer, dotfiles included. It works like the
+columns above, as one buffer: edit names, add and delete lines, then \key{:w} to apply.
+\key{<CR>} opens the entry under the cursor, \key{-} goes up again.
+
+\section{Breadcrumbs}
+
+The bar at the top of each file window (the \emph{winbar}) shows the file's path and the
+symbols around the cursor: \s{src › parser.c › ƒ parse\_expr}. Each part is a menu of its
+siblings: the other files in that folder, the other functions in that file.
+
+\begin{keytable}
+\key{<leader>;} & pick a part by its letter and open its menu\\
+\key{[;} / \key{];} & jump to the start of the current context / select the next context\\
+\multicolumn{2}{@{}l}{\textit{In a menu:}}\\
+\key{j} / \key{k} & move\\
+\key{l} / \key{<CR>} & open the entry, or its own menu\\
+\key{h} & back to the parent menu\\
+\key{i} & filter the menu as you type\\
+\key{q} / \key{<Esc>} & close\\
+\end{keytable}
+
+Moving over a file in a menu previews it. The mouse works too: click a part to open its menu.
+
+\section{Moving on screen}
+
+\begin{keytable}
+\key{s} & jump: type two letters of where you want to go, then the label that appears there\\
+\key{S} & select a syntax node: labels mark each enclosing block; pick one to select it\\
+\key{r} & (after an operator) act somewhere else and come back: \key{yr} + label + motion
+yanks there and returns\\
+\key{<C-s>} & (while searching with \key{/}) toggle jump labels on the matches\\
+\end{keytable}
+
+\subsection{Folds}
+Folds come from the syntax tree (or indentation where there is none) and start open.
+
+\begin{keytable}
+\key{zc} / \key{zo} / \key{za} & close / open / toggle the fold under the cursor\\
+\key{zR} / \key{zM} & open all / close all\\
+\key{zr} & open all folds except the kinds set to stay closed (none are, as shipped)\\
+\key{K} & on a closed fold: peek inside it without opening it\\
+\end{keytable}
+
+\subsection{Pinned files: Harpoon}
+For the three or four files you keep going back to:
+\begin{keytable}
+\key{<leader>Ha} & pin the current file\\
+\key{<leader>Hh} & the list: reorder by moving lines, delete a line to unpin\\
+\key{<leader>1}–\key{<leader>4} & jump to pinned file 1–4\\
+\end{keytable}
+Pins are kept per project.
+
+\section{Git worktrees}
+
+A git worktree is a second checkout of the same repository in another folder, on another
+branch, for when you need to look at or fix one branch without stashing the other.
+
+\begin{enumerate}
+  \item Create one as usual, e.g. \s{git worktree add ../repo-fix fix-branch} (in a terminal or
+        lazygit).
+  \item Press \key{<leader>gw}. The repository's worktrees are listed, the current one last
+        and marked \texttt{●}; the preview shows each one's status and recent commits.
+  \item \key{<CR>} on one: Neovim changes directory there. If the current file has no unsaved
+        changes, the same file opens in the other worktree, so you keep working on the same
+        path.
+\end{enumerate}
+\key{:Worktree <branch or folder>} does the same in one go, with completion.
+
+\section{When it breaks}
+
+\begin{description}[leftmargin=0.6cm, style=nextline]
+  \item[Text search finds nothing.] \s{rg} is missing (\s{brew install ripgrep}), or the file is
+        ignored by \s{.gitignore}.
+  \item[Telescope is slow or warns about the sorter.] The native sorter wasn't built; run
+        \key{:Lazy build telescope-fzf-native.nvim} (needs \s{make}).
+  \item[A file doesn't show in the tree.] It is a dotfile or ignored: \key{H} shows them.
+  \item[Edits in the columns did nothing.] They are applied only on \key{=} (mini.files) or
+        \key{:w} (oil).
+\end{description}
