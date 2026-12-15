@@ -1,4 +1,174 @@
 % Notebooks
 \chapter{Notebooks}\label{ch:notebooks}
 
-\stub{Running cells in Jupyter kernels with Molten (or in a REPL), kernels chosen per project, output and plots, saving outputs back to the notebook.}
+\begin{glance}
+\begin{description}[leftmargin=2.6cm, labelwidth=2.4cm, style=sameline, font=\sffamily\small\bfseries]
+  \item[What] Running code cell by cell in Jupyter notebooks, Quarto and R Markdown documents and
+        \texttt{\# \%\%} scripts: in a Jupyter kernel (Molten) with outputs and plots under the
+        cells, or in a REPL terminal. The kernel is chosen for you, from the project.
+  \item[Keys] \key{<leader>m…}, \key{]c}/\key{[c}, \key{ij}/\key{aj}, only in notebook
+        buffers.
+  \item[Needs] once per machine: the Python host for Neovim and jupytext (below); \s{uv};
+        for R, IRkernel. kitty for inline plots.
+  \item[Source] \s{lua/notebook/}, \s{lua/plugins/molten.lua}, \s{lua/plugins/jupytext.lua},
+        \s{lua/pyenv.lua}.
+\end{description}
+\end{glance}
+
+\section{Quick start}
+
+\begin{enumerate}
+  \item Open a notebook: an \s{.ipynb}, \s{.qmd}, \s{.Rmd}, or a \s{.py}/\s{.R} script with
+        \texttt{\# \%\%} cells. A \s{.ipynb} opens as Markdown text, its cells as code fences.
+  \item Put the cursor in a cell and press \key{<leader>mr}. The first run starts a kernel for
+        the project (its \s{.venv}, the same interpreter the language server uses); the
+        statusline shows its name and ``busy'' while it works.
+  \item \key{<leader>mn} runs the cell and moves to the next one. The output appears under the
+        cell; plots are drawn inline.
+  \item \key{:w}. In a \s{.ipynb}, the outputs are saved into the file too, so they show in
+        Jupyter and on GitHub.
+\end{enumerate}
+
+\section{Keys}
+
+These exist only in notebook buffers.
+
+\begin{keytable}
+\multicolumn{2}{@{}l}{\textit{Running}}\\
+\key{<leader>mr} & run the cell (visual mode: the selection)\\
+\key{<leader>mn} & run the cell and move to the next (adds a cell at the end of the file)\\
+\key{<leader>ma} & run every cell\\
+\key{<leader>mk} / \key{<leader>mj} & run every cell above / this one and every one below\\
+\key{<leader>ml} & run the current line\\
+\key{<leader>me} & run what a motion covers: \key{<leader>meip} runs the paragraph\\
+\key{<leader>mR} & run again the cell the kernel last ran here\\
+\multicolumn{2}{@{}l}{\textit{Cells}}\\
+\key{]c} / \key{[c} & next / previous cell\\
+\key{ij} / \key{aj} & text objects: the cell's code / with its fences (\key{yij} copies the
+code)\\
+\key{<leader>mo} / \key{<leader>mO} & new cell below / above\\
+\multicolumn{2}{@{}l}{\textit{The kernel}}\\
+\key{<leader>mi} & start the project's kernel now, and say which it is\\
+\key{<leader>mI} & choose any installed kernel\\
+\key{<leader>mx} / \key{<leader>mX} & interrupt / restart\\
+\key{<leader>mE} & switch this buffer between a kernel and the REPL terminal\\
+\multicolumn{2}{@{}l}{\textit{Output}}\\
+\key{<leader>ms} / \key{<leader>mh} & enter the output float / hide it\\
+\key{<leader>mf} & the cell's whole output in a split\\
+\key{<leader>md} & delete the cell's output\\
+\key{<leader>mv} & the last plot, full size, in a split\\
+\key{<leader>mg} / \key{<leader>mb} & the image in the system viewer / HTML output in the
+browser\\
+\key{<leader>mp} & plot colours: the scheme's ↔ white paper\\
+\end{keytable}
+
+\section{What a cell is}
+
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+Written as & Counts as a cell\\
+\midrule
+\texttt{```\{r\}}, \texttt{```\{python echo=false\}} & always: Quarto and R Markdown chunks, any
+language\\
+\texttt{```python}, \texttt{```r}, \texttt{```julia} & plain fences, only in these languages, so
+a \texttt{```bash} example in your prose never runs\\
+\texttt{\# \%\%} & a percent-script cell; \texttt{\# \%\% [markdown]} cells are skipped, and code before
+the first marker is a cell\\
+\bottomrule
+\end{tabularx}
+
+Fence lines and markers are dimmed. Formatting on save formats each cell with its own
+language's formatter and leaves the prose alone.
+
+\section{How it behaves}
+
+\subsection{Kernels choose themselves}
+There is nothing to register. The first run in a buffer without a kernel picks one:
+\begin{itemize}
+  \item \textbf{Python}: a kernel on the \textbf{project's interpreter}, the first \s{.venv},
+        \s{venv} or \s{env} folder found from the file up to your home folder, else the active
+        virtual environment (\key{:PyEnv} shows which). If that environment has \s{ipykernel},
+        its Python runs the kernel. Otherwise \s{uv} adds \s{ipykernel} on top of it without
+        installing anything into it.
+  \item \textbf{R and Julia}: the kernel the document names (\s{jupyter: ir} in a \s{.qmd}),
+        else the first one installed for the language (for R, IRkernel's \s{ir}).
+\end{itemize}
+The language is the one of the cell you run, so an R chunk in a mostly-Python document starts R.
+
+The kernel works in the \textbf{document's folder}, as Jupyter and Quarto do, so
+\s{read_csv("data.csv")} finds the file next to the notebook. In an renv project, R starts in
+the project's root first, so renv activates, then moves to the document's folder.
+
+\begin{warn}[Installing packages]
+When \s{uv} supplies \s{ipykernel}, \texttt{\%pip install} inside the kernel goes into a temporary
+layer and is lost. Install from a terminal instead,
+\s{uv pip install --python .venv/bin/python <package>}, then restart the kernel with
+\key{<leader>mX}. If the environment has its own \s{ipykernel}, \texttt{\%pip} works normally.
+\end{warn}
+
+A kernel that can't start never blocks Neovim: the kernel command is tried in the background
+first, a failure is reported with its message, and a kernel that doesn't answer within 30
+seconds is shut down.
+
+\subsection{Jupyter notebooks}
+A \s{.ipynb} opens as Markdown text (through jupytext), each code cell a fenced block, so every
+cell gets its language's completion and diagnostics. When the kernel starts, the outputs saved
+in the file are loaded back under their cells. Every \key{:w} writes the outputs computed here
+back into the \s{.ipynb}.
+
+Outputs are matched to cells by their code: a cell edited after it ran can't be matched, and
+saving the outputs stops with a message. Run it again, then save.
+
+\subsection{Scripts and the REPL}
+In a \s{.py} or \s{.R} script with \texttt{\# \%\%} cells, the run keys send cells to a REPL
+terminal instead of a kernel: IPython from the project when it has one (else layered with
+\s{uv}), radian or R for R. It is the same terminal as \key{<leader>tp} / \key{<leader>tR}
+(chapter~\ref{ch:terminals}); the statusline says ``▷ IPython REPL''. A REPL still starting
+receives the cells once its prompt appears. \key{<leader>mE} switches any notebook buffer
+between the two ways.
+
+A terminal can't show images, so the REPLs save each plot and Neovim shows it in an image
+split beside the code, reused for the next plot (\key{<leader>mv} reopens it). Python shows a
+plot on \s{plt.show()} and after each input; R after any command that changed the plot, so
+\s{plot()} and then \s{lines()} both show.
+
+\subsection{Plots}
+In kitty, plots are drawn under the cell, sized to fit (sharper on a Retina screen). In other
+terminals outputs are text only; \key{<leader>mg} and \key{<leader>mb} show images outside
+Neovim.
+
+\key{<leader>mp} switches the \textbf{plot paper} (remembered): \emph{theme} draws plots on the
+scheme's background with its text colour for labels and axes; \emph{paper} is black on white,
+like an exported report. It applies from the next plot, without restarting the kernel. A style
+you set yourself (\s{plt.style.use}, a ggplot2 theme) wins.
+
+\section{Setting up (once per machine)}
+
+\begin{enumerate}
+  \item The Python that Neovim itself uses for Molten, in its own environment:
+\begin{lstlisting}
+python3 -m venv ~/.virtualenvs/neovim
+~/.virtualenvs/neovim/bin/pip install pynvim jupyter_client nbformat
+\end{lstlisting}
+        It is never put on your \s{PATH}, so it can't shadow a project's Python.
+  \item \s{uv tool install jupytext} (for opening \s{.ipynb}), and \s{brew install uv}.
+  \item In Neovim, \key{:UpdateRemotePlugins}, then restart.
+  \item For R, in R: \s{install.packages("IRkernel"); IRkernel::installspec()}.
+\end{enumerate}
+
+\section{When it breaks}
+
+\begin{description}[leftmargin=0.6cm, style=nextline]
+  \item[The wrong Python, or no kernel.] \key{:PyEnv} shows the interpreter the project
+        resolves to. Install \s{uv}, or \s{ipykernel} into the environment; \key{<leader>mI}
+        picks any installed kernel.
+  \item[Errors about remote plugins or \key{:MoltenInit}.] \key{:UpdateRemotePlugins} and
+        restart; needed after installing or updating Molten.
+  \item[``jupytext'' or ``pynvim'' not found.] See the setup above.
+  \item[A package isn't found at runtime.] Install it into the environment \key{:PyEnv} shows,
+        then \key{<leader>mX}.
+  \item[A cell stays ``On Hold''.] The kernel never answered; it is shut down after 30
+        seconds with a message. Read it, fix, \key{<leader>mi}.
+  \item[Saving the \s{.ipynb} says outputs can't be matched.] A cell changed after it ran:
+        run it again, then save.
+\end{description}

@@ -1,4 +1,82 @@
 % Markdown preview
 \chapter{Markdown preview}\label{ch:markdown}
 
-\stub{Previewing Markdown as a PDF in a split, the preview styles, sync between source and preview.}
+\begin{glance}
+\begin{description}[leftmargin=2.6cm, labelwidth=2.4cm, style=sameline, font=\sffamily\small\bfseries]
+  \item[What] A typeset preview of Markdown in the kitty split, updating as you type, in one of
+        six page styles.
+  \item[Keys] \key{<leader>pv}, \key{<leader>pF}, \key{<leader>ps}, in Markdown buffers.
+  \item[Needs] \s{pandoc} and \s{typst} (\s{brew install pandoc typst}); the PDF viewer's tools
+        (chapter~\ref{ch:pdf-viewer}).
+  \item[Source] \s{lua/pdfview/markdown.lua}, \s{lua/pdfview/md_styles/},
+        \s{lua/pdfview/md_picker.lua}.
+\end{description}
+\end{glance}
+
+\section{Quick start}
+
+\begin{enumerate}
+  \item In a Markdown file, press \key{<leader>pv}. The preview opens in a split.
+  \item Type; it re-renders as you go.
+  \item \key{<leader>ps} to try the styles: moving through the list re-renders the preview;
+        \key{<CR>} keeps one for this file.
+  \item \key{q} in the preview closes it.
+\end{enumerate}
+
+\section{Keys}
+
+\begin{keytable}
+\key{<leader>pv} & preview in a split, showing the cursor's line (visual: the selection)\\
+\key{<leader>pF} & live follow: the preview tracks the cursor\\
+\key{<leader>ps} & pick the page style, previewed live\\
+\key{:MarkdownStyle <name>} & set the style for this file without the picker\\
+\key{:MarkdownStyle! <name>} & set the default style for all Markdown\\
+\key{:MarkdownStyle -} & drop this file's style, back to the default\\
+\multicolumn{2}{@{}l}{\textit{In the style list}}\\
+\key{<CR>} / \key{<C-d>} / \key{<Esc>} & keep it for this file / make it the default for all
+files / put the old style back\\
+\end{keytable}
+
+The preview itself is the PDF viewer, with its keys (chapter~\ref{ch:pdf-viewer}).
+
+\section{The styles}
+
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+Style & Look\\
+\midrule
+\s{github} (default) & the system font, rules under the top headings, code in panels, tables
+with grid lines and alternating rows: GitHub's README look\\
+\s{book} & Iowan Old Style, justified, indented paragraphs\\
+\s{article} & the LaTeX look, with numbered sections\\
+\s{swiss} & Avenir Next, heavy rules above sections\\
+\s{editorial} & New York headings over San Francisco text\\
+\s{terminal} & Iosevka throughout, with the Markdown marks kept visible\\
+\bottomrule
+\end{tabularx}
+
+\section{How it behaves}
+
+\begin{itemize}
+  \item \textbf{GitHub-flavoured Markdown}, so a README previews as GitHub shows it, and its
+        \texttt{\#anchor} links work. Centred \s{<div align="center">} headers, HTML tables and
+        images, \s{<sub>}, \s{<kbd>}, and remote badge images are all handled.
+  \item \textbf{Pages are shaped to the split}: the text keeps its size and reflows when you
+        resize the window, and one page always fills the split, so \key{j}/\key{k} move screen
+        by screen.
+  \item \textbf{Source and page are matched by text}, in both directions, as for Typst.
+  \item \textbf{Errors} show in the split's top bar; the last good page stays up. A missing
+        image or a link to an anchor that doesn't exist becomes plain text instead of breaking
+        the whole preview.
+  \item The PDF is temporary. Each file's style is remembered in
+        \s{~/.local/state/nvim/pdfview.json}.
+\end{itemize}
+
+\section{When it breaks}
+
+\begin{description}[leftmargin=0.6cm, style=nextline]
+  \item[``pandoc not found''.] \s{brew install pandoc typst}.
+  \item[An image is missing.] Paths are relative to the Markdown file's folder; remote images
+        need a network connection (failures are remembered until Neovim restarts).
+  \item[The preview is blank.] See chapter~\ref{ch:pdf-viewer}.
+\end{description}

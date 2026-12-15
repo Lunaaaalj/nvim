@@ -57,6 +57,8 @@
 \newcommand{\key}[1]{\texttt{\detokenize{#1}}}
 \newcommand{\s}[1]{\texttt{\detokenize{#1}}}
 % \kb{...}: a key whose text is already escaped (generated/keys.tex uses it).
+% \cs{ref}: a LaTeX command, printed with its backslash (\s{\\ref} would print two).
+\newcommand{\cs}[1]{\texttt{\textbackslash #1}}
 \newcommand{\kb}[1]{\texttt{#1}}
 \newcommand{\trust}{\textcolor{bpred}{\textsf{\scriptsize\bfseries trust}}}
 \newcommand{\ft}{\textcolor{bpblue}{\textsf{\scriptsize\bfseries ft}}}
@@ -65,10 +67,10 @@
 % Boxes
 \newtcolorbox{tip}[1][Tip]{enhanced, breakable, colback=tipbg, colframe=accent, boxrule=0pt,
   leftrule=2.5pt, arc=0pt, left=6pt, right=6pt, top=4pt, bottom=4pt,
-  fonttitle=\sffamily\bfseries\small, coltitle=accent, title=#1, attach title to upper={\ \ }}
+  fonttitle=\sffamily\bfseries\small, coltitle=accent, title={#1}, attach title to upper={\ \ }}
 \newtcolorbox{warn}[1][Watch out]{enhanced, breakable, colback=warnbg, colframe=bpred, boxrule=0pt,
   leftrule=2.5pt, arc=0pt, left=6pt, right=6pt, top=4pt, bottom=4pt,
-  fonttitle=\sffamily\bfseries\small, coltitle=bpred, title=#1, attach title to upper={\ \ }}
+  fonttitle=\sffamily\bfseries\small, coltitle=bpred, title={#1}, attach title to upper={\ \ }}
 
 % \begin{glance} ... \end{glance}: the "at a glance" block that opens every
 % chapter (what it is, the source files, what it needs).

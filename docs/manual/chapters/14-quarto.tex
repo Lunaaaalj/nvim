@@ -1,4 +1,90 @@
 % Quarto and R
 \chapter{Quarto and R}\label{ch:quarto}
 
-\stub{Quarto documents with language servers inside chunks, running R chunks, the browser and PDF previews, the R REPL, CSV tables.}
+\begin{glance}
+\begin{description}[leftmargin=2.6cm, labelwidth=2.4cm, style=sameline, font=\sffamily\small\bfseries]
+  \item[What] Quarto documents with each chunk's language support (completion, diagnostics,
+        hover), running chunks like notebook cells, a quick PDF preview in a split and Quarto's
+        own browser preview; R's REPL, language server and formatter; CSV and TSV files as
+        tables.
+  \item[Keys] the notebook keys (chapter~\ref{ch:notebooks}); \key{<leader>p…} and
+        \key{<leader>o…} in Quarto buffers; \key{<leader>tR}; \key{<leader>uv} in CSV files.
+  \item[Needs] \s{quarto} and \s{r} (\s{brew install quarto r}); IRkernel to run R chunks.
+  \item[Source] \s{lua/plugins/quarto.lua}, \s{lua/pdfview/quarto.lua},
+        \s{lua/plugins/csvview.lua}.
+\end{description}
+\end{glance}
+
+\section{Quick start}
+
+\begin{enumerate}
+  \item Open a \s{.qmd}. Inside an \texttt{\{r\}} chunk you get R's completion and diagnostics,
+        inside \texttt{\{python\}} Python's.
+  \item \key{<leader>mr} runs the chunk under the cursor, exactly as in a notebook.
+  \item \key{<leader>pv} shows the document typeset in a split, in about a second.
+  \item For the real thing, chunks executed and all, \key{<leader>op} runs \s{quarto preview}
+        in the browser, reloading as you save.
+\end{enumerate}
+
+\section{Keys}
+
+\begin{keytable}
+\multicolumn{2}{@{}l}{\textit{In Quarto buffers}}\\
+\key{<leader>pv} & PDF preview in the split (Quarto → Typst; no code runs); visual mode: show
+the selection\\
+\key{<leader>pF} / \key{<leader>pk} & live follow / close the preview\\
+\key{<leader>op} / \key{<leader>oP} & \s{quarto preview} in the browser, live / stop it\\
+\key{<leader>m…} & run chunks: every notebook key (chapter~\ref{ch:notebooks})\\
+\multicolumn{2}{@{}l}{\textit{Everywhere}}\\
+\key{<leader>tR} & an R REPL terminal\\
+\multicolumn{2}{@{}l}{\textit{In CSV and TSV files}}\\
+\key{<leader>uv} & table view on/off\\
+\end{keytable}
+
+\section{How it behaves}
+
+\subsection{Two previews}
+\key{<leader>pv} renders the \emph{text} of the document without running any code: fast,
+inside Neovim, and following the cursor like the Markdown preview (chapter~\ref{ch:markdown}).
+Chunks appear as code; their output doesn't. It re-renders as you type, a little slower than
+Markdown (about a second per render).
+
+\key{<leader>op} runs Quarto for real, chunks included, and opens the result in your browser,
+which reloads on every save. Use it to check the finished document.
+
+\subsection{Editing chunks}
+Each chunk is handled as a small file of its own language behind the scenes, so the R language
+server sees the R chunks and the Python one the Python chunks. Formatting on save formats each
+chunk with its language's formatter (R with the \s{styler} package).
+
+\subsection{R}
+\begin{itemize}
+  \item \textbf{Running R chunks} needs IRkernel registered once:
+\begin{lstlisting}
+install.packages("IRkernel")
+IRkernel::installspec()
+\end{lstlisting}
+        R chunks then start the \s{ir} kernel by themselves.
+  \item \textbf{The REPL}: \key{<leader>tR} opens a persistent R terminal, radian if it is
+        installed (\s{uv tool install radian}), else plain R.
+  \item \textbf{Language server}: installed by Mason. If its setup fails,
+        \s{install.packages("languageserver")} in R.
+  \item \textbf{renv} projects work: the kernel starts in the renv root and still finds
+        IRkernel from R's own library.
+\end{itemize}
+
+\subsection{CSV and TSV}
+\s{.csv} and \s{.tsv} files open as a table: columns aligned, borders between fields, and the
+header row stays at the top while you scroll. The file itself is unchanged; the alignment is
+only drawn. \key{<leader>uv} turns the view off to see the raw text.
+
+\section{When it breaks}
+
+\begin{description}[leftmargin=0.6cm, style=nextline]
+  \item[R chunks don't run.] IRkernel isn't registered: see above. \key{<leader>mI} lists the
+        kernels Jupyter knows.
+  \item[\key{<leader>pv} shows code but no output.] That is by design; \key{<leader>op} runs
+        the code.
+  \item[No completion inside chunks.] The chunk's language server isn't installed or still
+        starting: \key{:Mason}, \key{:checkhealth vim.lsp}.
+\end{description}

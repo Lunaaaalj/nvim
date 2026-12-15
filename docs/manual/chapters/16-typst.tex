@@ -1,4 +1,103 @@
 % Typst
 \chapter{Typst}\label{ch:typst}
 
-\stub{The live preview, compiling and exporting, templates from Typst Universe, snippets.}
+\begin{glance}
+\begin{description}[leftmargin=2.6cm, labelwidth=2.4cm, style=sameline, font=\sffamily\small\bfseries]
+  \item[What] Writing Typst with a preview that updates as you type, new documents from
+        templates on Typst Universe, a language server, formatting and math snippets.
+  \item[Keys] \key{<leader>l…} in \s{.typ} buffers, the same keys as LaTeX;
+        \key{<leader>ln} anywhere.
+  \item[Needs] \s{typst} (\s{brew install typst}); the PDF viewer's tools
+        (chapter~\ref{ch:pdf-viewer}).
+  \item[Source] \s{lua/pdfview/typst.lua}, \s{lua/typst_templates.lua},
+        \s{lua/snippets/typst.lua}.
+\end{description}
+\end{glance}
+
+\section{Quick start}
+
+\begin{enumerate}
+  \item Open a \s{.typ} file and press \key{<leader>lv}. The preview opens in a split.
+  \item Type. The preview follows within a fraction of a second; there is nothing to save
+        or compile.
+  \item Click on the page to jump to that text in the source.
+  \item When it's done, \key{<leader>lo} writes \s{paper.pdf} next to \s{paper.typ}.
+\end{enumerate}
+
+\subsection{Start from a template}
+\begin{enumerate}
+  \item \key{<leader>ln} (or \key{:TypstNew}), from anywhere. The list shows every template on
+        Typst Universe plus your own.
+  \item Pick one with \key{<CR>} and give it a folder (which must be new or empty).
+  \item The template is set up there, its main file opens, and the preview starts.
+\end{enumerate}
+
+\section{Keys}
+
+\begin{keytable}
+\key{<leader>lv} & live preview, showing the cursor's line (visual: the selection); press
+again to re-sync\\
+\key{<leader>lF} & live follow: the preview tracks the cursor\\
+\key{<leader>lk} & close the preview\\
+\key{<leader>lo} & compile once to \s{name.pdf} beside the file\\
+\key{<leader>lV} & compile and open that PDF in the system viewer\\
+\key{<leader>le} & errors and warnings in the location list\\
+\key{<leader>ln} & new document from a template (in any buffer)\\
+\multicolumn{2}{@{}l}{\textit{In the template list}}\\
+\key{<CR>} & create from the template (asks for the folder)\\
+\key{<C-o>} & open the template's page on Typst Universe\\
+\end{keytable}
+
+There is no compile toggle: the preview is always live while it is open.
+
+\section{How it behaves}
+
+\subsection{The preview}
+The buffer's text, saved or not, is compiled each time you pause typing, and the page shown
+is the one around the cursor. The split is sized to the document's page. Errors appear as
+diagnostics in the buffer; the last good page stays up meanwhile. The top bar shows
+``rendering'' only when a compile takes longer than about half a second.
+
+\textbf{Source and page are matched by text}, as Typst has nothing like SyncTeX: the words on
+the cursor's line are found on the page, and a click finds the clicked words in the source.
+When a phrase occurs more than once, the closest position wins.
+
+Imports resolve as with \s{typst compile file.typ}: the file's folder is the project root, so
+\s{../} imports fail, here as on the command line.
+
+\subsection{Fonts}
+The preview starts with Typst's built-in fonts, which compile much faster than scanning the
+system's few hundred. It switches to your system fonts by itself when a font is missing
+(\s{unknown font family}) or when the text has characters the built-in fonts can't draw (Chinese,
+Japanese, Korean, emoji).
+
+\subsection{Templates}
+The list is Typst Universe's catalogue (refreshed once a day) plus your own template packages,
+marked:
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\texttt{★} & favourites, listed first: Elsevier's journal templates (\s{elsevier-cas-unofficial},
+\s{elspub}) and \s{charged-ieee}; change them in \s{M.favourites} in
+\s{lua/typst_templates.lua}\\
+\texttt{◆} & your local templates\\
+\texttt{✗} & needs a newer \s{typst} than the one installed\\
+\end{tabularx}
+Your own templates are packages under
+\s{~/Library/Application Support/typst/packages/local/<name>/<version>/} whose \s{typst.toml}
+has a \s{[template]} section.
+
+\subsection{Editing help}
+The language server (tinymist) gives completion, hover, go-to-definition and errors, and also
+writes \s{name.pdf} on every save. Files are formatted on save with typstyle. The math
+snippets follow the LaTeX ones, adapted to Typst's names, and skip what Typst math already
+does natively (\s{->}, \s{!=}, \s{x/y}); see chapter~\ref{ch:completion}.
+
+\section{When it breaks}
+
+\begin{description}[leftmargin=0.6cm, style=nextline]
+  \item[An import isn't found.] Relative imports can't leave the file's folder (\s{../}); move
+        the main file up, as you would for \s{typst compile}.
+  \item[Text renders in the wrong font.] The font isn't installed, or isn't the exact family
+        name; \s{typst fonts} lists what Typst sees.
+  \item[A template is marked \texttt{✗}.] It needs a newer Typst: \s{brew upgrade typst}.
+  \item[The preview is blank.] See chapter~\ref{ch:pdf-viewer}.
+\end{description}
