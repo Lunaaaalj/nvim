@@ -1,4 +1,77 @@
 % Where things are kept
 \chapter{Where things are kept}\label{app:state-files}
 
-\stub{Every file the config writes: state, cache and per-project files, and what deleting each one does.}
+None of these files are in the configuration's repository, so trying a colour scheme or
+changing a preference never shows in \s{git status}.
+
+\newenvironment{filetable}
+  {\begin{longtable}{@{}>{\raggedright\arraybackslash}p{4.5cm} >{\raggedright\arraybackslash}p{4.2cm} >{\raggedright\arraybackslash}p{7.2cm}@{}}
+   \toprule File & Written by & Holds\\ \midrule \endhead \bottomrule \endfoot}
+  {\end{longtable}}
+
+\section{State: \s{~/.local/state/nvim}}
+Preferences and what the configuration remembers. Deleting a file resets that feature to its
+defaults.
+
+\begin{filetable}
+\s{colorscheme} & any colour scheme change & the last scheme\\
+\s{ui.json} & \key{<leader>ub}, \key{uB}, \key{uT}, \key{<leader>cs} & transparency,
+dark/light, automatic mode, the dark and light favourites\\
+\s{header_art.json} & \key{<leader>ua}, \key{<leader>uA} & the dashboard's piece, on or off\\
+\s{pdfview.json} & the PDF viewer, \key{<leader>ps} & page, zoom, spread and colours per PDF;
+Markdown styles\\
+\s{notebook.json} & \key{<leader>mp} & the plot paper\\
+\s{debugger/launch.json} & the debugger & the last target and arguments per project, exception
+filters\\
+\s{debugger/breakpoints.json} & breakpoint keys, saving, quitting & breakpoints per file\\
+\s{murmur/history.json} & quitting & the last 200 notifications\\
+\s{trust} & \key{T} in the project settings & which project settings files you trusted\\
+\s{sessions/} & quitting & one session per directory\\
+\s{writing/} & the writing companion & findings left for later and dismissed\\
+\s{undo/} & every edit & undo history per file\\
+\end{filetable}
+
+\s{sounds.json}, \s{header_art_static.json} and \s{kernels.json}, if present, are left over from
+older versions and can be deleted.
+
+\section{Cache: \s{~/.cache/nvim}}
+Everything here can be rebuilt; deleting it costs only time.
+
+\begin{filetable}
+\s{dashboard/stats.json} & the dashboard & GitHub data (30 minutes)\\
+\s{pdfview/} & the PDF viewer & rendered pages, per running Neovim\\
+\s{music/} & the music player & album covers\\
+\s{notebook/} & notebooks & the generated plot styles\\
+\s{typst/index.json} & \key{<leader>ln} & the Typst Universe catalogue (a day)\\
+\s{debugger/bin/} & ``This file'' debugging & compiled programs\\
+\s{sounds/player} & the chatter switches & the compiled sound player\\
+\s{writing/} & the writing companion & results per paragraph, so only changes are sent again\\
+\s{ibid/} & citations & a private copy of the Zotero database\\
+\s{upstream/} & the GitHub float & cached lists and unsent drafts\\
+\s{~/.cache/cppman} & C++ reference pages & downloaded pages\\
+\end{filetable}
+
+\section{Data: \s{~/.local/share/nvim}}
+
+\begin{filetable}
+\s{lazy/} & lazy.nvim & the plugins\\
+\s{mason/} & Mason & language servers, formatters, debug adapters\\
+\s{jupyter/kernels/} & notebooks & one Python kernel per project, removed when its environment
+is gone\\
+\s{dashboard-notes.md} & you & the dashboard's Notes module\\
+\s{mini.files/trash/} & deleting in the file columns & deleted files\\
+\end{filetable}
+
+\section{In projects and elsewhere}
+
+\begin{filetable}
+\s{.nvim/settings.json} & the project settings float & the project's settings
+(chapter~\ref{ch:project-settings})\\
+\s{.clang-format}, \s{.clangd} & the project settings float & C/C++ style and flags\\
+\s{STYLE.md} & you & the house style for the writing companion\\
+\s{.spelllang} & you & the spell checking languages for that folder\\
+\s{spell/*.utf-8.add} (in the configuration) & \key{zg}, \key{a} in the spell audit & words
+you added\\
+\s{~/.claude/settings.json} & you & the hooks for Claude's sounds\\
+the ``Neovim Queue'' playlist & the music player & the play queue\\
+\end{filetable}
