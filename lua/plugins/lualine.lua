@@ -21,7 +21,9 @@ return {
       local g = tonumber(hex:sub(4, 5), 16) or 0
       local b = tonumber(hex:sub(6, 7), 16) or 0
       local luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255
-      return luminance > 0.55 and "#16181a" or "#11121a"
+      -- 0.46 is where black and white text are equally readable; light schemes
+      -- have dark accents, which need light text
+      return luminance > 0.46 and "#16181a" or "#f5f5f5"
     end
 
     -- Build a transparent-middle, earthy-accent theme from the current scheme:
