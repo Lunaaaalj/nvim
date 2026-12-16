@@ -649,6 +649,12 @@ Warm set (all but vesper follow 'background', so <leader>uB switches them):
                     kitty glass), ambar-papel (light paper, stays opaque in
                     transparent mode), ambar-glass (follows 'background')
 
+Grey:
+  graphitecs        (local: ~/Downloads/GitHub/graphitecs.nvim)  no hue, only
+                    brightness, italics and underline shapes; matches the
+                    kitty graphite profile. graphitecs (follows 'background'),
+                    graphitecs-dark, graphitecs-light
+
 Cool set:
   cobalt-kinetic    (mohseenrm/brutus)           via global autocmd only;
                     dark only (pins 'background'), deep navy + cobalt/cyan
