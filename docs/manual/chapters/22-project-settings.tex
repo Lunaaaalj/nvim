@@ -1,0 +1,157 @@
+% Project settings
+\chapter{Project settings}\label{ch:project-settings}
+
+\begin{glance}
+\begin{description}[leftmargin=2.6cm, labelwidth=2.4cm, style=sameline, font=\sffamily\small\bfseries]
+  \item[What] Settings that belong to one project (indentation, formatting, language server
+        options, build/run/test commands, debugger options) kept with the project, edited in a
+        float, as VS Code does with \s{.vscode/settings.json}.
+  \item[Keys] \key{<leader>,} opens the float; \key{<leader>bb}, \key{<leader>br},
+        \key{<leader>bt} build, run, test.
+  \item[Needs] \s{clang-format} for C-family indentation (installed by Mason).
+  \item[Source] projectrc.nvim, a plugin written for this configuration
+        (\s{~/Downloads/GitHub/projectrc.nvim}, reference in \key{:help projectrc});
+        \s{lua/plugins/projectrc.lua} connects it.
+\end{description}
+\end{glance}
+
+\section{Quick start}
+
+\begin{enumerate}
+  \item Open any file of the project and press \key{<leader>,}. The float has five tabs:
+        Editor, Format, LSP, Build, Debug (\key{<Tab>}, or \key{1}–\key{5}).
+  \item Move to a setting and press \key{<CR>}: on/off settings toggle, choices open a list,
+        text asks for a value, lists open as JSON in a small window (\key{:w} saves).
+  \item In the Build tab, set \s{build.cmd} to your build command (\s{make -j8},
+        \s{cmake --build build}, \dots). Press \key{T} to trust the file (below).
+  \item Close the float and press \key{<leader>bb}: the command runs in the project's shell.
+        If it fails, \key{<leader>tq} turns its errors into a quickfix list.
+\end{enumerate}
+
+\section{Keys}
+
+\begin{keytable}
+\key{<leader>,} & the settings float (\key{:ProjectRC})\\
+\key{<leader>bb} / \key{<leader>br} / \key{<leader>bt} & run the build / run / test command,
+in one shell per project\\
+\multicolumn{2}{@{}l}{\textit{In the float}}\\
+\key{<CR>} / \key{l} & edit the setting; an empty answer resets it\\
+\key{x} & reset to the inherited value\\
+\key{f} & filetype scope: edits now apply only to this filetype (shown as \s{[cpp]}); \key{f}
+again returns to the whole project\\
+\key{e} & open the settings file itself\\
+\key{T} & trust the settings file\\
+\key{<Tab>} / \key{<S-Tab>} / \key{1}–\key{9} & switch tabs\\
+\key{q} / \key{<Esc>} & close\\
+\end{keytable}
+
+Each row shows the value in effect, a marker, and where the value comes from. The footer
+describes the selected setting.
+
+\begin{center}
+\begin{tabular}{@{}c l@{}}
+\toprule
+\texttt{●} & set in the project's settings file\\
+\texttt{◆} & set for one filetype only\\
+\texttt{▣} & stored in the tool's own file (\s{.clang-format}, \s{.clangd})\\
+\texttt{○} & not set: the default in effect, and where it comes from\\
+\texttt{⊘} & set, but ignored until the file is trusted\\
+\texttt{→} & set somewhere else (C-family indentation lives in the Format tab)\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{The settings}
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{5.2cm} >{\raggedright\arraybackslash}p{11.1cm}@{}}
+\toprule
+Setting & What it does\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\multicolumn{2}{@{}l}{\textbf{\sffamily Editor} (each may be per filetype)}\\
+\s{editor.indent} & indent width\\
+\s{editor.tabs} & indent with tabs instead of spaces\\
+\s{editor.textwidth} & wrap typed text at this column\\
+\s{editor.colorcolumn} & mark a column (a ruler)\\
+\s{editor.wrap} / \s{editor.spell} & wrap long lines / spell checking\\
+\multicolumn{2}{@{}l}{\textbf{\sffamily Format}}\\
+\s{format.on_save} & format when saving, per filetype\\
+\s{format.formatters} & which formatters run, per filetype\\
+\s{clang_format.style} & the base style (LLVM, Google, \dots), in \s{.clang-format}\\
+\s{clang_format.indent} / \s{.use_tab} / \s{.column_limit} & indent width, tabs, line length, in
+\s{.clang-format}\\
+\multicolumn{2}{@{}l}{\textbf{\sffamily LSP}}\\
+\s{lsp.disabled} & language servers that should not run in this project\\
+\s{clangd.std} / \s{clangd.flags} & the C/C++ standard and extra compiler flags clangd assumes,
+in \s{.clangd}\\
+\s{clangd.compile_commands_dir} & where \s{compile_commands.json} is, in \s{.clangd}\\
+\s{clangd.query_driver} \trust & compilers clangd may ask for their system headers\\
+\s{pyright.venv} \trust & the virtual environment Python analysis uses\\
+\s{pyright.type_checking} & how strict type checking is\\
+\multicolumn{2}{@{}l}{\textbf{\sffamily Build} (all \trust)}\\
+\s{build.cmd} / \s{build.run} / \s{build.test} & the shell commands of \key{<leader>bb},
+\key{<leader>br}, \key{<leader>bt}\\
+\s{build.cwd} & where they run, relative to the project\\
+\s{build.env} & extra environment variables\\
+\multicolumn{2}{@{}l}{\textbf{\sffamily Debug}}\\
+\multicolumn{2}{@{}l}{every debugger option; chapter~\ref{ch:debugging}, section~\ref{dbg:config}}\\
+\end{longtable}
+
+\section{How it behaves}
+
+\subsection{Where settings are stored}
+Most settings go into \s{.nvim/settings.json} at the project's root, as flat keys, with
+per-filetype values under \s{"[cpp]"}, \s{"[python]"} and so on:
+\begin{lstlisting}[language=json]
+{
+  "editor.indent": 2,
+  "build.cmd": "cmake --build build",
+  "[python]": { "editor.textwidth": 88 }
+}
+\end{lstlisting}
+Settings that another tool reads are written into \emph{that tool's} file instead:
+clang-format's into \s{.clang-format}, clangd's into a marked block at the end of
+\s{.clangd}. So your terminal, CI and other editors see the same style as Neovim. The first
+time the float changes a file it didn't create, it shows the change and asks.
+
+Commit these files with the project: they are part of it.
+
+The project's root is the nearest folder with a \s{.nvim} directory, else with \s{.git},
+\s{compile_commands.json} or \s{CMakeLists.txt}.
+
+\subsection{C and C++ indentation follows clang-format}
+In C-family files, the indent width, tab width and tabs-or-spaces come from clang-format's
+style for that file, so \key{>>}, \key{=} and format-on-save always agree. Without a
+\s{.clang-format}, the style is LLVM with 4-space indents, for the editor and the formatter
+alike. Saving a \s{.clang-format} re-applies it to the open buffers below it.
+
+\subsection{Trust}
+Settings that run something (marked \trust: build commands, environment variables, launch
+configurations, clangd's query driver, the Python environment) are \textbf{ignored until you
+trust the settings file}. A repository you clone cannot run anything until you've read its
+settings and said yes.
+
+Press \key{T} in the float (Neovim asks: view, allow or deny). Edits made through the float
+keep a trusted file trusted, and never trust one that wasn't. Editing the file by hand, or a
+\s{git pull} that changes it, makes it untrusted until you press \key{T} again. Trust is the
+same mechanism as Neovim's \s{'exrc'}, kept in \s{~/.local/state/nvim/trust}.
+
+\subsection{Build, run, test}
+\key{<leader>bb}, \key{<leader>br} and \key{<leader>bt} send their command to one terminal per
+project, named \s{build: <project>} (chapter~\ref{ch:terminals}), reused on every run. After a
+run, \key{<leader>tq} parses its output into the quickfix list, with paths resolved from where
+the command ran.
+
+\section{When it breaks}
+
+\begin{description}[leftmargin=0.6cm, style=nextline]
+  \item[A setting shows \texttt{⊘} and has no effect.] The file isn't trusted: \key{T}.
+  \item[``isn't trusted'' after a \s{git pull}.] The file changed, so its trust was dropped.
+        Press \key{e} to read it, then \key{T}.
+  \item[C++ indents with 2 spaces though \s{editor.indent} is 4.] In C-family files the
+        indent comes from clang-format: set \s{clang_format.indent} in the Format tab instead.
+  \item[clangd ignores the flags.] clangd reads \s{.clangd} when it starts: \key{:LspRestart}
+        after changing them.
+\end{description}

@@ -1,0 +1,93 @@
+% Text objects and motions
+\chapter{Text objects and motions}\label{ch:text-objects}
+
+\begin{glance}
+\begin{description}[leftmargin=2.6cm, labelwidth=2.4cm, style=sameline, font=\sffamily\small\bfseries]
+  \item[What] Selecting and moving by syntax (functions, classes, arguments), surrounding text
+        with quotes and brackets, comments, splitting and joining blocks, and the small visual
+        helpers that run by themselves.
+  \item[Keys] \key{af}/\key{if}, \key{ac}/\key{ic}, \key{aa}/\key{ia}, \key{]m}/\key{[m},
+        \key{ys}/\key{ds}/\key{cs}, \key{gc}, \key{<leader>j}.
+  \item[Source] \s{lua/plugins/treesitter.lua}, \s{mini-ai.lua}, \s{surround.lua},
+        \s{comment.lua}, \s{treesj.lua}, \s{autopairs.lua}.
+\end{description}
+\end{glance}
+
+A \emph{text object} is a piece of text an operator acts on: \key{d}elete, \key{c}hange,
+\key{y}ank or \key{v}isually select it. \key{a…} includes the surroundings, \key{i…} only the
+inside: \key{daf} deletes a whole function, \key{cia} rewrites one argument.
+
+\section{Syntax-aware objects}
+
+\begin{keytable}
+\key{af} / \key{if} & a function, with / without its signature\\
+\key{ac} / \key{ic} & a class\\
+\key{aa} / \key{ia} & an argument or parameter, with / without its comma\\
+\key{]m} / \key{[m} & next / previous function\\
+\key{]]} / \key{[[} & next / previous class (sections in LaTeX)\\
+\key{<leader>sp} / \key{<leader>sP} & swap the argument with the next / previous one\\
+\end{keytable}
+
+Objects that exist only in some buffers:
+
+\noindent\begin{tabularx}{\linewidth}{@{}l l X@{}}
+\key{ih} & files in git & the change (hunk) under the cursor (chapter~\ref{ch:git})\\
+\key{ij} / \key{aj} & notebooks & the cell (chapter~\ref{ch:notebooks})\\
+\key{ie}, \key{i$}, \key{id} & LaTeX & environment, math, delimiters (chapter~\ref{ch:latex})\\
+\end{tabularx}
+
+\subsection{Brackets, quotes and calls}
+The plain objects (\key{i(}, \key{i"}, \key{i[}, \dots) are extended: they find the next pair
+on the line or nearby when the cursor isn't inside one, so \key{ci)} works from before the
+parentheses. \key{a?}/\key{i?} ask for the two characters of any pair.
+
+\section{Surroundings}
+
+\begin{keytable}
+\key{ys} + motion + character & surround: \key{ysiw"} puts quotes around the word,
+\key{ysiw)} parentheses\\
+\key{ds} + character & delete the surrounding pair: \key{ds"}\\
+\key{cs} + old + new & change it: \key{cs"'} turns double quotes into single\\
+\key{S} + character & in visual mode: surround the selection\\
+\end{keytable}
+
+Opening characters add a space inside (\key{(} gives \s{( word )}), closing ones don't
+(\key{)} gives \s{(word)}). \key{t} as the character asks for an HTML tag.
+
+\section{Comments}
+
+\begin{keytable}
+\key{gcc} & comment or uncomment the line\\
+\key{gc} + motion & a range of lines: \key{gcap} the paragraph, \key{gc} in visual mode\\
+\key{gbc} / \key{gb} + motion & the same with block comments (\s{/* … */})\\
+\end{keytable}
+
+\section{Small editing helpers}
+
+\begin{keytable}
+\key{<leader>j} & split a one-line block (an object, a list, arguments) into one item per
+line, or join it back\\
+\key{[<Space>} / \key{]<Space>} & add an empty line above / below\\
+\end{keytable}
+
+Brackets and quotes close themselves as you type, and \key{<BS>} deletes both halves of an empty
+pair.
+
+\section{What runs by itself}
+
+So you know where it comes from:
+
+\noindent\begin{tabularx}{\linewidth}{@{}X l@{}}
+\toprule
+What you see & Plugin\\
+\midrule
+yanked text flashes briefly & tiny-glimmer\\
+an indent guide grows from the cursor's block & mini.indentscope\\
+other uses of the word under the cursor are underlined & vim-illuminate\\
+nested brackets have alternating colours & rainbow-delimiters\\
+colour codes like \texttt{\#8fa07a} are painted in their colour & nvim-colorizer\\
+a scrollbar with git, diagnostic and search marks & satellite\\
+the enclosing function sticks to the top (\key{<leader>ut}) & treesitter-context\\
+motion hints (\key{<leader>up}, chapter~\ref{ch:fun}) & precognition\\
+\bottomrule
+\end{tabularx}

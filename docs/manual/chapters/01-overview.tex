@@ -1,0 +1,187 @@
+% Getting started
+\chapter{Getting started}\label{ch:overview}
+
+\begin{glance}
+\begin{description}[leftmargin=2.6cm, labelwidth=2.4cm, style=sameline, font=\sffamily\small\bfseries]
+  \item[What] An opinionated Neovim configuration in Lua, for macOS, run in kitty. Plugins come
+        from lazy.nvim; many of the larger features are modules written for this configuration.
+  \item[Keys] \key{<leader>k} cheatsheet, \key{<leader>?} every key, \key{<leader>w} save,
+        \key{<leader>z} Zen mode.
+  \item[Needs] Neovim 0.11, \s{git}, kitty (for images and the PDF viewer); the rest is in
+        appendix~\ref{app:dependencies}.
+  \item[Source] \s{init.lua}, \s{lua/defaults/} (options, keymaps, colours), \s{lua/plugins/}
+        (one file per plugin).
+\end{description}
+\end{glance}
+
+The configuration is earthy and low-contrast, transparent over the terminal by default, and
+built around a few habits: closing a buffer never closes Neovim, panels (terminals, Claude,
+reference pages) stack in one column on the right, and the start screen is a dashboard that
+tells you what needs you. This chapter installs it, explains what a first launch does, and
+covers the handful of keys you use everywhere.
+
+\section{Installing}
+
+\begin{enumerate}
+  \item Clone the repository into Neovim's config path:
+\begin{lstlisting}
+git clone https://github.com/Lunaaaalj/nvim ~/.config/nvim
+\end{lstlisting}
+  \item Install the programs the configuration calls. The essentials are \s{git}, \s{make}
+        (to build the fuzzy finder), \s{ripgrep}, \s{lazygit}, \s{node}, and a Nerd Font in
+        the terminal; features such as the PDF viewer, notebooks or the GitHub float each need
+        a few more, listed with their chapters and in appendix~\ref{app:dependencies}.
+\begin{lstlisting}
+brew install neovim git make ripgrep lazygit node gh poppler imagemagick pandoc typst uv
+\end{lstlisting}
+  \item Start \s{nvim}. On the first launch:
+  \begin{itemize}
+    \item lazy.nvim installs itself and then every plugin (a window shows the progress);
+    \item Mason installs the language servers, formatters and debug adapters in the
+          background (\key{:Mason} shows them);
+    \item Treesitter compiles its parsers.
+  \end{itemize}
+        Let it finish, then restart Neovim. If anything looks wrong, \key{:Lazy sync} and
+        \key{:checkhealth} are the first stops.
+  \item Optional, per feature: the Python host for notebooks (chapter~\ref{ch:notebooks}),
+        \s{gh auth login} for the dashboard's GitHub line and the GitHub float
+        (chapter~\ref{ch:github}), the shell wrapper below.
+\end{enumerate}
+
+\subsection{Following Neovim's directory when you quit}
+A program cannot change the directory of the shell that started it. With this function in
+\s{~/.zshrc}, the shell moves to wherever Neovim was when you quit, so after jumping to a
+project from the dashboard (\key{d} or \key{R}, chapter~\ref{ch:dashboard}) your shell is
+there too:
+\begin{lstlisting}
+nvim() {
+  local f; f=$(mktemp -t nvim-cwd) || { command nvim "$@"; return; }
+  NVIM_CWD_FILE=$f command nvim "$@"
+  local ret=$? d; d=$(<"$f"); rm -f "$f"
+  [[ -n $d && -d $d && $d != $PWD ]] && cd -- "$d"
+  return $ret
+}
+\end{lstlisting}
+Without the function nothing changes: Neovim simply doesn't write the file.
+
+\section{The keys you use everywhere}
+
+The leader key is \textbf{Space}. Press it and wait: a menu (which-key) lists what can follow,
+grouped by prefix, so you rarely need to remember a key exactly.
+
+\begin{keytable}
+\key{<leader>k} & the cheatsheet: every key of the configuration, grouped by feature, in a
+float (\key{q} or \key{<Esc>} closes it; appendix~\ref{app:keys} is the same list)\\
+\key{<leader>?} & search every key that exists right now, in this buffer (Telescope)\\
+\key{<leader>w} & save the file\\
+\key{<Esc>} & clear the search highlight\\
+\key{[<Space>} / \key{]<Space>} & add an empty line above / below, without leaving normal
+mode (a count adds several)\\
+\key{<leader>z} & Zen mode (below)\\
+\key{<leader>x} & close the buffer, keep the window (chapter~\ref{ch:windows})\\
+\key{:q} & close the \emph{buffer}; Neovim stays open (chapter~\ref{ch:windows})\\
+\key{<leader>qq} & quit Neovim (asks about unsaved files)\\
+\end{keytable}
+
+\begin{warn}[\key{:q} doesn't quit]
+In the last window, \key{:q} closes the buffer and shows the next one, or the dashboard when
+none is left; \key{:q} on the dashboard quits. Use \key{<leader>qq} or \key{:qa} to leave
+from anywhere. The full word \key{:quit} keeps Vim's meaning.
+\end{warn}
+
+\section{Editor defaults worth knowing}
+
+\begin{itemize}
+  \item \textbf{Line numbers} are hybrid: the cursor line shows its real number, the others
+        their distance from it, ready for \key{5j} or \key{d3k}.
+  \item \textbf{Indents} are four spaces. C and C++ files take theirs from the project's
+        clang-format style instead, so \key{>>} and format-on-save agree
+        (chapter~\ref{ch:project-settings}).
+  \item \textbf{Long lines wrap} at word boundaries; they are never cut in the file.
+  \item \textbf{The clipboard} is the system's: \key{y} copies to it, \key{p} pastes from it.
+  \item \textbf{Undo survives restarts}: closing a file and opening it tomorrow, \key{u} still
+        undoes yesterday's edits.
+  \item \textbf{Search} ignores case unless you type a capital letter.
+  \item \textbf{Files changed on disk reload by themselves} (when you switch back to Neovim,
+        change buffer, or pause), unless you have unsaved edits in them.
+  \item \textbf{New splits} open to the right and below; a split halves only the window you
+        split, the rest keep their size.
+  \item \textbf{The mouse} works: click to place the cursor, drag window borders, scroll.
+  \item \textbf{Popups and floats} are slightly translucent.
+  \item \textbf{The cursor line} shows only in the window you are typing in
+        (chapter~\ref{ch:colorschemes}).
+  \item \textbf{The cursor trail} is drawn by kitty itself (\s{cursor_trail} in
+        \s{kitty.conf}), not by a plugin.
+\end{itemize}
+
+\section{Zen mode}
+
+\key{<leader>z} centres the current buffer in a 90-column column with nothing around it: no
+line numbers, no sign column, no fold column, no statusline. Code outside the paragraph or
+function under the cursor is dimmed (Twilight), so the part you are working on stands out.
+The terminal background still shows through. \key{<leader>z} again returns to the layout you
+had.
+
+\section{The screen}
+
+From top to bottom:
+\begin{description}[leftmargin=2.8cm, labelwidth=2.6cm, style=sameline, font=\sffamily\small\bfseries]
+  \item[Bufferline] the open buffers as tabs; \key{<Tab>} and \key{<S-Tab>} move between them.
+        Above neo-tree it names the tree's active tab.
+  \item[Winbar] in file windows, the breadcrumbs: the file's path and the symbol under the
+        cursor, each a menu (chapter~\ref{ch:navigation}).
+  \item[Sign column] diagnostics (\textcolor{bpred}{\texttt{✘}} error,
+        \textcolor{bpyellow}{\texttt{▲}} warning, \texttt{•} info, \texttt{»} hint), git
+        changes, breakpoints. It is always there, so text never shifts when a sign appears.
+  \item[Scrollbar] on the right edge, with marks for git changes, diagnostics and search hits.
+  \item[Statusline] mode, branch, diagnostics; then whatever is active: the debugger, the
+        notebook kernel, the music playing, new notifications.
+\end{description}
+
+\section{Where help lives}
+
+\begin{itemize}
+  \item \key{<leader>k} and \key{<leader>?} for keys;
+  \item this manual, \s{docs/manual.pdf}, for how things work;
+  \item \key{:help nvim-config} (and \s{nvim-keymaps}, \s{nvim-plugins},
+        \s{nvim-notebooks}) for a quick reference inside the editor;
+  \item each plugin's own help, \key{:help <plugin>}: \key{:help telescope},
+        \key{:help neo-tree}, \dots;
+  \item \key{:Lazy} lists every plugin, and \key{:Mason} every tool Mason installed.
+\end{itemize}
+
+\section{Changing things}
+
+\begin{description}[leftmargin=0.6cm, style=nextline]
+  \item[Add a plugin] Create a file in \s{lua/plugins/} that returns a lazy.nvim spec; lazy.nvim
+        picks it up on the next start:
+\begin{lstlisting}
+return {
+  "author/plugin-name",
+  opts = {},
+}
+\end{lstlisting}
+  \item[Add a key] Bind it with \s{vim.keymap.set} (or the plugin spec's \s{keys}) and give it
+        a \s{desc}, so it shows in \key{<leader>?} and which-key. Add it to
+        \s{lua/defaults/cheatsheet.lua} too: that file is the cheatsheet, the dashboard's daily
+        tip and appendix~\ref{app:keys}.
+  \item[Add a colour] Derive it from the colour scheme (\s{lua/defaults/colors.lua} has
+        helpers for the accent, the background and blends) instead of writing a hex value,
+        and set it again on the \s{ColorScheme} event, so it follows scheme changes.
+\end{description}
+
+\section{When it breaks}
+
+\begin{description}[leftmargin=0.6cm, style=nextline]
+  \item[Errors on startup after an update.] \key{:Lazy} shows which plugin failed;
+        \key{:Lazy sync} installs and updates everything to what \s{lazy-lock.json} records.
+        \key{:Lazy restore} puts every plugin back to the locked version.
+  \item[A language feature is missing (no completion, no go-to-definition).] \key{:checkhealth
+        vim.lsp} and \key{:Mason}: the server may still be installing
+        (chapter~\ref{ch:lsp}).
+  \item[Boxes or question marks instead of icons.] The terminal font is not a Nerd Font.
+  \item[No images (PDF viewer, notebook plots, album art).] Images need kitty (or another
+        terminal with the kitty graphics protocol); everything else works in any terminal.
+  \item[A key does something unexpected.] \key{:verbose map <key>} shows who defined it and
+        where.
+\end{description}

@@ -1,0 +1,118 @@
+% LaTeX
+\chapter{LaTeX}\label{ch:latex}
+
+\begin{glance}
+\begin{description}[leftmargin=2.6cm, labelwidth=2.4cm, style=sameline, font=\sffamily\small\bfseries]
+  \item[What] Writing LaTeX: continuous compiling with latexmk (VimTeX), the PDF in a split
+        inside Neovim with jumps both ways between source and page, LaTeX-aware text objects,
+        math snippets, a language server and a formatter.
+  \item[Keys] \key{<leader>l…}, only in \s{.tex} buffers.
+  \item[Needs] a TeX distribution with \s{latexmk} (MacTeX); the PDF viewer's tools
+        (chapter~\ref{ch:pdf-viewer}).
+  \item[Source] \s{lua/plugins/vimtex.lua}, \s{lua/pdfview/tex.lua},
+        \s{lua/snippets/tex.lua}; the keys in \s{lua/defaults/keymaps.lua}.
+\end{description}
+\end{glance}
+
+\section{Quick start}
+
+\begin{enumerate}
+  \item Open the main \s{.tex} file and press \key{<leader>ll}. latexmk starts compiling, and
+        recompiles every time you save.
+  \item When the first compile succeeds, the PDF opens in a split on the right.
+  \item Write, and \key{:w}. The page updates after each compile.
+  \item \key{<leader>lv} shows where the cursor is: the matching lines on the page are
+        highlighted. Click a line on the page to jump to its source.
+  \item If the compile fails, the preview's top bar says so: \key{<leader>le} lists the errors.
+\end{enumerate}
+
+\section{Keys}
+
+\begin{keytable}
+\key{<leader>ll} & continuous compiling on/off\\
+\key{<leader>lo} & compile once\\
+\key{<leader>lv} & show the cursor's line in the preview, opening it if needed (in visual mode,
+the selection); press again to re-sync\\
+\key{<leader>lF} & live follow: the preview tracks the cursor as you move\\
+\key{<leader>lV} & open the PDF in the system's PDF app\\
+\key{<leader>lk} / \key{<leader>lK} & stop this compile / all compiles\\
+\key{<leader>lc} / \key{<leader>lC} & delete the auxiliary files / and the PDF\\
+\key{<leader>le} / \key{<leader>lg} & the error list / latexmk's raw output\\
+\key{<leader>lt} & table of contents, to jump around the document\\
+\key{<leader>ls} & compiler status\\
+\key{<leader>li} & everything VimTeX knows about the project (the first stop when something is
+wrong)\\
+\key{<leader>lw} & word count\\
+\key{<leader>ld} & documentation of the package under the cursor\\
+\key{<leader>lm} & the insert-mode math shortcuts\\
+\key{<leader>lx} & reload VimTeX\\
+\end{keytable}
+
+VimTeX's own keys under \key{<localleader>l} (\texttt{\textbackslash ll}, \dots) work as well.
+
+\subsection{Text objects and surroundings}
+\begin{keytable}
+\key{ie} / \key{ae} & inside / around the environment: \key{vie} selects a \s{figure}'s body\\
+\key{i$} / \key{a$} & inside / around the math\\
+\key{id} / \key{ad} & inside / around the delimiters: \texttt{\textbackslash left( … \textbackslash right)}, \texttt{\textbackslash\{ … \textbackslash\}}\\
+\key{cse} / \key{dse} & change / delete the surrounding environment (\s{equation} →
+\s{align})\\
+\key{csc} / \key{dsc} & change / delete the surrounding command\\
+\key{csd} / \key{dsd} & change / delete the surrounding delimiter\\
+\key{tsd} & toggle a delimiter between \s{(} and \cs{left(}\\
+\key{tse} / \key{tsc} & toggle the starred form of the environment / command (\s{equation} ↔ \s{equation*})\\
+\key{]]} / \key{[[} & next / previous section\\
+\texttt{\%} & jump between matching \cs{begin} and \cs{end}, brackets, math delimiters\\
+\end{keytable}
+
+\section{How it behaves}
+
+\subsection{The preview}
+The preview is the PDF viewer (chapter~\ref{ch:pdf-viewer}) in a split, sized to the page's
+shape. It opens by itself on the first successful compile after \key{<leader>ll}, once per
+compile session: close it with \key{q} and it stays closed until you stop and start the
+compiler again. After every compile it re-renders; with live follow on (\key{<leader>lF},
+or \key{f} in the preview) it also moves to the cursor.
+
+The top bar of the split shows ``compiling'' while latexmk runs and ``compile failed'' until
+the next success, so a stale page is never mistaken for the current one.
+
+\subsection{Source and page}
+\textbf{Source to page}: \key{<leader>lv} highlights, on the page, the lines produced by the
+cursor's line. \textbf{Page to source}: click on the page (or \key{<CR>} under the cursor) and
+the cursor jumps to the line that produced it. Links in the PDF (\cs{ref}, citations, the
+table of contents) are followed instead; \key{<C-o>} comes back.
+
+\subsection{Editing help}
+\begin{itemize}
+  \item \textbf{Language server} (texlab): completion of labels, citations and commands,
+        go-to-definition on \cs{ref}, warnings from the log.
+  \item \textbf{Formatting} on save with latexindent; a \s{.latexindent.yaml} in the project is
+        honoured.
+  \item \textbf{Snippets}: \key{mk} inline math, \key{dm} display math, inside math \key{//}
+        a fraction, \key{@a} \cs{alpha}, \key{x2} \s{x_{2}}, and many more
+        (chapter~\ref{ch:completion}).
+  \item \textbf{Citations} from Zotero: \key{<leader>Zc} (chapter~\ref{ch:zotero}).
+  \item \textbf{Proofreading}: spelling with \key{<leader>sa}, grammar and rigor with Claude
+        (chapter~\ref{ch:writing}).
+\end{itemize}
+
+\section{When it breaks}
+
+\begin{warn}[{Every LaTeX key, the compiler and the math snippets are gone}]
+VimTeX didn't start. It is pinned to version 2.18 because newer releases need Neovim 0.12.4:
+on an older Neovim they stop before setting anything up, silently. If the pin was removed or
+changed, put it back in \s{lua/plugins/vimtex.lua}; once Neovim is 0.12.4 or newer it can go.
+\end{warn}
+
+\begin{description}[leftmargin=0.6cm, style=nextline]
+  \item[\key{<leader>lV} does nothing.] The system viewer starts detached, so its errors are
+        invisible. \key{<leader>li} shows the viewer command; run it in a terminal to see the
+        error.
+  \item[The preview stays blank.] See chapter~\ref{ch:pdf-viewer}: it needs kitty, poppler and
+        ImageMagick.
+  \item[The compile never finishes.] An error stopped latexmk at a prompt;
+        \key{<leader>lg} shows where. \key{<leader>lk}, fix, \key{<leader>ll}.
+  \item[Stale or odd output after big changes.] \key{<leader>lc} deletes the auxiliary files;
+        the next compile starts clean.
+\end{description}

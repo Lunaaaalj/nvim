@@ -1,0 +1,115 @@
+% Git
+\chapter{Git}\label{ch:git}
+
+\begin{glance}
+\begin{description}[leftmargin=2.6cm, labelwidth=2.4cm, style=sameline, font=\sffamily\small\bfseries]
+  \item[What] Changes marked in the gutter and handled hunk by hunk (gitsigns), lazygit for
+        everything else, side-by-side diffs and history (Diffview), merge conflicts, worktrees.
+  \item[Keys] \key{<leader>g…} (lazygit, diffs, worktrees), \key{<leader>h…} (hunks),
+        \key{]c}/\key{[c}, \key{co}/\key{ct}/\key{cb}/\key{c0} (conflicts).
+  \item[Needs] \s{git}; \s{lazygit} for \key{<leader>gg}.
+  \item[Source] \s{lua/plugins/gitsigns.lua}, \s{lazygit.lua}, \s{diffview.lua},
+        \s{git-conflict.lua}; \s{lua/worktrees.lua}.
+\end{description}
+\end{glance}
+
+\section{Quick start}
+
+\begin{enumerate}
+  \item Edit a file in a git repository. Changed lines get a bar in the gutter: added, changed,
+        deleted.
+  \item \key{]c} jumps to the next change; \key{<leader>hp} shows what it replaced.
+        \key{<leader>hs} stages it, \key{<leader>hr} throws it away.
+  \item \key{<leader>gg} opens lazygit to commit, push, rebase or browse; \key{q} closes it.
+\end{enumerate}
+
+\section{Hunks in the buffer}
+
+A \emph{hunk} is one block of changed lines. These keys exist in every file tracked by git:
+
+\begin{keytable}
+\key{]c} / \key{[c} & next / previous hunk\\
+\key{<leader>hs} / \key{<leader>hr} & stage / reset (discard) the hunk; in visual mode, only
+the selected lines\\
+\key{<leader>hS} / \key{<leader>hR} & stage / reset the whole file\\
+\key{<leader>hp} / \key{<leader>hi} & preview the hunk's old text in a float / inline in the
+buffer\\
+\key{<leader>hb} & who changed this line, and the full commit message\\
+\key{<leader>tb} & show the blame of the current line at its end, as you move\\
+\key{<leader>hd} / \key{<leader>hD} & diff the file against what is staged / against the last
+commit\\
+\key{<leader>hq} / \key{<leader>hQ} & this file's hunks / every changed file's hunks in the
+quickfix list\\
+\key{<leader>tw} & word diff: highlight the changed words inside changed lines\\
+\key{ih} & text object for the hunk: \key{dih} deletes it, \key{vih} selects it\\
+\end{keytable}
+
+\begin{tip}[Commit part of a file]
+Select a few changed lines and press \key{<leader>hs}: only those lines are staged. Then commit
+from lazygit; the rest of the file stays unstaged.
+\end{tip}
+
+In notebooks (chapter~\ref{ch:notebooks}), \key{]c} and \key{[c} move between cells instead.
+
+\section{lazygit}
+
+\key{<leader>gg} opens lazygit in a float over the editor: staging, commits, branches, stashes,
+rebases, pushes, the log. Its own keys are shown at the bottom of each panel, and \key{?} lists
+them all. A few of the most used: \key{<Space>} stage, \key{c} commit, \key{P} push, \key{p}
+pull, \key{q} quit.
+
+\begin{itemize}
+  \item \key{:LazyGitCurrentFile} opens it on the current file's repository;
+        \key{:LazyGitFilter} shows the commit log, \key{:LazyGitFilterCurrentFile} only the
+        commits that touched this file.
+  \item Editing a file from lazygit (\key{e}) opens it with your git editor inside the lazygit
+        terminal, not in a Neovim buffer.
+  \item On the HUD dashboard, \key{4} runs lazygit over the whole screen
+        (chapter~\ref{ch:dashboard}).
+\end{itemize}
+
+\section{Diffs and history}
+
+\begin{keytable}
+\key{<leader>gd} & every uncommitted change, side by side, with a file panel on the left\\
+\key{<leader>gh} & the history of the current file: pick a commit to see its diff\\
+\key{<leader>gH} & the history of the whole repository\\
+\key{<leader>gc} & close the diff view\\
+\end{keytable}
+
+Diffview opens in its own tab. In the file panel, \key{<CR>} shows a file's diff, \key{-}
+stages or unstages it, \key{<Tab>}/\key{<S-Tab>} go through the files; \key{g?} lists every
+key. \key{:DiffviewOpen main} compares the working tree with another branch, and
+\key{:DiffviewOpen main...HEAD} shows what a branch changed.
+
+\section{Merge conflicts}
+
+When a merge or rebase stops on a conflict, the conflicted regions are highlighted: your side
+(current) and theirs (incoming) in different colours. On a conflict:
+
+\begin{keytable}
+\key{co} & keep ours\\
+\key{ct} & keep theirs\\
+\key{cb} & keep both\\
+\key{c0} & keep neither\\
+\key{]x} / \key{[x} & next / previous conflict\\
+\end{keytable}
+
+\key{:GitConflictListQf} puts every conflict of the repository in the quickfix list. When the
+file has none left, stage it (\key{<leader>hS}, or in lazygit) and continue the merge.
+
+\section{Worktrees}
+
+\key{<leader>gw} lists the repository's worktrees and switches to one, reopening the current
+file at the same path there. It is described in chapter~\ref{ch:navigation}.
+
+\section{When it breaks}
+
+\begin{description}[leftmargin=0.6cm, style=nextline]
+  \item[No signs in the gutter.] The file isn't tracked yet (\s{git add} it), or it is outside
+        any repository. \key{:Gitsigns debug_messages} says why.
+  \item[\key{<leader>gg} does nothing or errors.] \s{lazygit} isn't installed:
+        \s{brew install lazygit}.
+  \item[\key{]c} moves between notebook cells.] In notebooks the cell keys win; use
+        \key{<leader>hq} and the quickfix list for hunks there.
+\end{description}

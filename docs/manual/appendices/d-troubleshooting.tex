@@ -1,0 +1,74 @@
+% Troubleshooting
+\chapter{Troubleshooting}\label{app:troubleshooting}
+
+Each chapter ends with its own \emph{When it breaks}. This appendix collects the first places to
+look and the problems that cut across features.
+
+\section{First moves}
+
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+Tool & Tells you\\
+\midrule
+\key{:checkhealth} & the state of plugins, providers and language servers; per plugin:
+\key{:checkhealth writing}, \key{upstream}, \key{ibid}, \key{projectrc}\\
+\key{:Lazy} / \key{:Mason} & plugins and tools; \key{:Lazy sync} fixes most ``module not
+found'' errors\\
+\key{:LspInfo} / \key{:LspLog} & which language servers are attached, and why not\\
+\key{<leader>sn} & recent notifications, including those that flashed by\\
+\key{:messages} & every message of the session\\
+\key{:PyEnv} & which Python the buffer uses\\
+\key{<leader>li} & VimTeX's view of a LaTeX project\\
+\key{:verbose map <key>} & what a key does, and where it was defined\\
+\key{<leader>?} & every key that exists in this buffer\\
+\bottomrule
+\end{tabularx}
+
+\section{Symptoms}
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{5.6cm} >{\raggedright\arraybackslash}p{10.7cm}@{}}
+\toprule
+Symptom & Cause and fix\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+A key from this manual doesn't exist & It is probably buffer-local: notebook, LaTeX, Typst,
+Markdown and language server keys exist only in those buffers. \key{<leader>?} lists what
+exists here.\\
+\key{:q} didn't quit & By design it closes the buffer (chapter~\ref{ch:windows}).
+\key{<leader>qq} or \key{:qa} quit; so does \key{:q} on the dashboard.\\
+Images, PDFs, plots or covers don't draw, without an error & The terminal isn't kitty, Neovim
+runs over ssh, or tmux is in between.\\
+Every LaTeX key, the compiler and the math snippets are gone & VimTeX didn't start; check that
+\key{:Lazy} shows it at tag v2.18 (chapter~\ref{ch:latex}).\\
+The wrong Python, everywhere & \key{:PyEnv}. An environment broken by a Homebrew upgrade is
+skipped: \s{python3 -m venv --upgrade .venv}.\\
+A notebook cell stays ``On Hold'' & The kernel never answered and is shut down after 30
+seconds; read its message (chapter~\ref{ch:notebooks}).\\
+Errors about remote plugins & \key{:UpdateRemotePlugins}, then restart.\\
+Dark/light warns and does nothing & The scheme has no variant for the other side; pick a
+favourite for that side with \key{<leader>cs} (chapter~\ref{ch:colorschemes}).\\
+A plugin's window has a background in transparent mode & Add its highlight group to
+\s{transparent_groups} in \s{lua/defaults/init.lua}.\\
+The layout squeezed the editor & \key{<leader>u=}; \key{<leader>uw} turns the automatic layout
+off.\\
+A project's build command or debug setting is ignored & The settings file isn't trusted:
+\key{<leader>,} then \key{T} (chapter~\ref{ch:project-settings}).\\
+Music says ``permission denied'' & System Settings → Privacy \& Security → Automation: allow
+your terminal to control Music.\\
+No sounds & They are off at every start: \key{<leader>uS}. Claude's need hooks in
+\s{~/.claude/settings.json}; nothing plays over ssh.\\
+The cursor trail stutters or doubles & The trail is kitty's own; a cursor-animation plugin on top
+of it makes two.\\
+The dashboard uses CPU & An animated piece is selected: \key{<leader>uA}, then \s{hud-static}.\\
+\end{longtable}
+
+\section{Starting clean}
+
+To rule out something you changed, start Neovim without your remembered state:
+\begin{lstlisting}
+XDG_STATE_HOME=/tmp/nvim-state XDG_CACHE_HOME=/tmp/nvim-cache nvim
+\end{lstlisting}
+If the problem disappears, it lives in one of the files of appendix~\ref{app:state-files}:
+delete that one.

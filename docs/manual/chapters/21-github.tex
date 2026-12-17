@@ -1,0 +1,177 @@
+% GitHub
+\chapter{GitHub}\label{ch:github}
+
+\begin{glance}
+\begin{description}[leftmargin=2.6cm, labelwidth=2.4cm, style=sameline, font=\sffamily\small\bfseries]
+  \item[What] The repository's issues, pull requests, review requests and CI runs in one
+        full-screen float: read, comment, label, assign, merge, check out, review pull requests
+        with inline comments, and let Claude draft pull request descriptions and review
+        comments.
+  \item[Keys] \key{<leader>G…}; single letters inside the float.
+  \item[Needs] \s{gh}, logged in (\s{gh auth login}); \s{claude} for the drafts.
+  \item[Source] upstream.nvim, a plugin written for this configuration
+        (\s{~/Downloads/GitHub/upstream.nvim}, full reference in \key{:help upstream});
+        \s{lua/plugins/upstream.lua} connects it.
+\end{description}
+\end{glance}
+
+Nothing is sent to GitHub until you write a compose buffer with \key{:w} or confirm a
+question.
+
+\section{Quick start}
+
+\begin{enumerate}
+  \item In a repository hosted on GitHub, press \key{<leader>Gi}. The float lists the open
+        issues on the left; the selected one is shown on the right.
+  \item Move with \key{j}/\key{k}. Press \key{c} to comment: a buffer opens; write, then
+        \key{:w} to post.
+  \item \key{<Tab>} goes to the next tab: Pull requests, Review requests, Actions. \key{q}
+        closes the float.
+\end{enumerate}
+
+\subsection{Open a pull request for your branch}
+\begin{enumerate}
+  \item Commit your work on a branch.
+  \item \key{<leader>Gc}. Claude reads the branch's commits and diff and drafts a title and
+        description into a compose buffer.
+  \item Edit it, then \key{:w}. If the branch isn't pushed yet, you're asked first, then it is
+        pushed and the pull request created.
+\end{enumerate}
+
+\subsection{Review a pull request}
+\begin{enumerate}
+  \item \key{<leader>Gr} (review requests) or \key{<leader>Gp} (all pull requests); select one.
+  \item \key{R} opens the review: the whole diff in one buffer, with existing comment threads
+        under their lines.
+  \item \key{c} on a line to comment (select lines first for a range), \key{r} to reply to a
+        thread, \key{x} to resolve it. Your comments collect in a \emph{pending} review: nobody
+        sees them yet.
+  \item \key{S} to submit: comment, approve or request changes, with an optional summary.
+\end{enumerate}
+
+\section{Opening it}
+
+\begin{keytable}
+\key{<leader>Go} & the float, on the tab you used last\\
+\key{<leader>Gi} / \key{<leader>Gp} / \key{<leader>Gr} & on Issues / Pull requests / Review
+requests\\
+\key{<leader>Gn} & write a new issue\\
+\key{<leader>Gc} & create a pull request from the current branch, drafted by Claude\\
+\key{G} (dashboard) & the float when the current directory is a GitHub repository; otherwise a
+list of your review requests, pull requests and issues everywhere, opened in the browser\\
+\key{:Upstream [issues|prs|reviews|actions]} & the same as a command\\
+\end{keytable}
+
+\section{In the float}
+
+\begin{keytable}
+\multicolumn{2}{@{}l}{\textit{Moving around}}\\
+\key{j} / \key{k} / \key{G} & move; reaching ``load more'' fetches the next page\\
+\key{<Tab>} / \key{<S-Tab>}, \key{1}–\key{4} & next / previous tab, or jump to one\\
+\key{<CR>} & into the detail pane (\key{<C-h>}, \key{q} or \key{<Esc>} come back)\\
+\key{<C-d>} / \key{<C-u>} & scroll the detail pane from the list\\
+\key{/} & filter by title, number, author, label or branch\\
+\key{s} & show open, closed, or all\\
+\key{r} & refresh\\
+\key{gx} & open in the browser\\
+\key{?} / \key{q} & every key / close\\
+\multicolumn{2}{@{}l}{\textit{Acting on an issue or pull request}}\\
+\key{c} & comment\\
+\key{e} & edit the title and body (pull requests: also the base branch)\\
+\key{x} & close (issues: as completed or not planned) or reopen; asks first\\
+\key{l} / \key{a} / \key{M} & labels / assignees / milestone (a picker: \key{<Space>} toggles,
+\key{<CR>} applies)\\
+\key{v} & request reviewers (pull requests)\\
+\key{C} & everything about the item in one menu, with current values\\
+\key{w} & work on the issue: switch to its branch, creating it from the default branch if
+needed\\
+\key{m} & merge (merge commit, squash or rebase), then offers to delete the branch; on a draft,
+offers ``ready for review''; with conflicts, offers to merge the base in locally so you can fix
+them\\
+\key{o} & check out the pull request's branch\\
+\key{R} & review the pull request\\
+\key{n} & new issue or pull request\\
+\key{A} & the AI menu (below)\\
+\multicolumn{2}{@{}l}{\textit{On a CI run (Actions tab)}}\\
+\key{L} & the log, starting at the first error; \key{]]}/\key{[[} move between steps\\
+\key{R} / \key{x} & re-run / cancel (asks first)\\
+\end{keytable}
+
+\section{Compose buffers}
+
+Comments, edits, new issues, new pull requests and review summaries open in an ordinary
+Markdown buffer. \key{:w} sends it; on success the buffer closes. Closing it unsent asks Save,
+Discard or Cancel, where Save means send.
+
+Settings go in a header above a \s{---} line:
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}
+title: Fix the parser on empty input
+base: main   head: fix/empty   draft: false
+labels: bug, parser
+assignees: octocat
+
+---
+The body, in Markdown.
+\end{lstlisting}
+\end{minipage}
+Lists are comma-separated; names are matched without regard to case. Unknown labels or users
+are reported before anything is sent. Every \key{:w} first saves the text locally: if sending
+fails, the buffer stays open and modified, and reopening it brings the text back.
+
+\section{Reviewing}
+
+\begin{keytable}
+\key{c} & comment on the line; in visual mode on a range (within one hunk); on a file header,
+on the whole file\\
+\key{r} & reply to the thread on this line\\
+\key{x} & resolve or unresolve the thread\\
+\key{K} & read the threads on this line in a float\\
+\key{]t} / \key{[t} & next / previous thread\\
+\key{]f} / \key{[f} & next / previous file\\
+\key{T} & every thread, including outdated ones\\
+\key{S} & submit the review\\
+\key{D} & discard the pending review\\
+\key{A} / \key{gd} & ask Claude to review / the list of its draft comments\\
+\key{gf} & open the file at this line in your checkout\\
+\key{R} / \key{q} & reload / close the review\\
+\end{keytable}
+
+GitHub only accepts comments on lines that are part of the diff. The review checks that before
+sending anything.
+
+\section{Claude's help}
+
+\key{A} in the float opens what applies to the selected item:
+\begin{description}[leftmargin=0.6cm, style=nextline]
+  \item[Draft a pull request] Reads the branch's commits and diff and drafts a title and body,
+        which open in the new pull request buffer for you to edit (\key{<leader>Gc} does this
+        directly).
+  \item[Review assist] Sends the pull request to Claude, which returns findings attached to
+        lines of the diff. They show in the diff and in a drafts list, where \key{a} adds one to
+        your pending review, \key{e} edits it first, \key{d} drops it. Submitting is still your
+        \key{S}.
+  \item[Work on this issue] Switches to the issue's branch, then opens a Claude chat
+        (chapter~\ref{ch:claude}) that already knows the issue's text and comments.
+\end{description}
+Claude never posts anything itself: it only writes drafts.
+
+\section{Elsewhere}
+
+\begin{itemize}
+  \item Anything you send refreshes the dashboard's GitHub data (chapter~\ref{ch:dashboard}).
+  \item With sound cues on (chapter~\ref{ch:sounds}), it plays the \emph{sent} sound.
+\end{itemize}
+
+\section{When it breaks}
+
+\begin{description}[leftmargin=0.6cm, style=nextline]
+  \item[``not a GitHub repository''.] The current directory's \s{origin} isn't on GitHub. From
+        the dashboard, \key{G} still lists your items across all repositories.
+  \item[Errors about authentication.] \s{gh auth status}, then \s{gh auth login}.
+        \key{:checkhealth upstream} checks \s{gh}, \s{git} and \s{claude}.
+  \item[A comment was refused.] The line isn't part of the diff; comment on a changed or nearby
+        context line, or on the file header.
+  \item[A send failed.] The text is kept: reopen the same compose buffer and \key{:w} again.
+\end{description}

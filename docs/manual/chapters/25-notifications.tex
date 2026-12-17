@@ -1,0 +1,66 @@
+% Notifications
+\chapter{Notifications}\label{ch:notifications}
+
+\begin{glance}
+\begin{description}[leftmargin=2.6cm, labelwidth=2.4cm, style=sameline, font=\sffamily\small\bfseries]
+  \item[What] Messages from the editor and its plugins, shown as a small pill at the top that
+        stays out of your way, with a history you can open, search and filter, and a focus mode.
+  \item[Keys] \key{<leader>sn}, \key{<leader>sN}, \key{<leader>sl}, \key{<leader>sd},
+        \key{<leader>uN}.
+  \item[Source] murmur.nvim, a plugin written for this configuration
+        (\s{~/Downloads/GitHub/murmur.nvim}, reference in \key{:help murmur});
+        \s{lua/plugins/murmur.lua} connects it.
+\end{description}
+\end{glance}
+
+\section{Keys}
+
+\begin{keytable}
+\key{<leader>sn} & the notification centre: every notification, the ones new since you last
+looked first\\
+\key{<leader>sN} & search them; type \s{src:pdfview} or \s{lvl:warn} to filter by source or
+level\\
+\key{<leader>sl} & the log: a strip of the last minute's activity and a table\\
+\key{<leader>sd} & dismiss what is on screen\\
+\key{<leader>uN} & focus mode: only errors appear; the rest wait in the centre\\
+\key{:Murmur …} & the same as commands; \key{:Murmur layout} and \key{:Murmur motion} try
+other looks for the session\\
+\end{keytable}
+
+In the centre and the log:
+\begin{keytable}
+\key{j} / \key{k} & move\\
+\key{<CR>} & run the entry's action, when it has one\\
+\key{y} & copy the message and its details\\
+\key{m} & mute or unmute that source for the session\\
+\key{d} & delete the entry\\
+\key{f} & filter: all, errors, warnings, the rest\\
+\key{g} & group by time or by source\\
+\key{x} & clear the history\\
+\key{I} / \key{D} / \key{L} & switch to the search, the drawer, the log\\
+\key{q} / \key{<Esc>} & close\\
+\end{keytable}
+
+\section{How it behaves}
+
+\begin{itemize}
+  \item A notification appears as one \textbf{pill centred on the bufferline}, growing to fit
+        its message, with \s{+N} when more are waiting and progress bars inside it.
+  \item \textbf{Repeats merge}: the same message within a minute becomes one entry with
+        \s{×N}.
+  \item \textbf{How long they stay}: errors until you dismiss them, warnings 5 seconds, the rest
+        3 seconds. Debug messages go only to the centre.
+  \item \textbf{While you type} in insert mode, only errors appear; the rest show when you
+        leave insert mode.
+  \item \textbf{Language server progress} is one line per task; tasks shorter than 0.4
+        seconds never show.
+  \item Every notification is labelled with what sent it (\s{pdfview}, \s{dap}, \dots), even
+        when the sender gave no title.
+  \item The statusline shows \s{◆ N new} (a pause sign and the count in focus mode); clicking it shows a
+        summary.
+  \item The history keeps 200 entries and survives restarts, in
+        \s{~/.local/state/nvim/murmur/history.json}.
+\end{itemize}
+
+The command line and its completion menu are drawn by noice.nvim, which hands every message to
+this system.

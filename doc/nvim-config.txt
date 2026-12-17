@@ -514,10 +514,14 @@ even however busy Neovim is.
 ==============================================================================
 12. OTHER HELP FILES                                      *nvim-config-help*
 
+The full user manual is a PDF, `docs/manual.pdf` in this config (built from
+`docs/manual/` with `make -C docs/manual`). It explains every feature in
+detail; these help files are the quick in-editor reference. Open it here with
+`:e ~/.config/nvim/docs/manual.pdf` (the in-terminal PDF viewer).
+                                                          *nvim-manual*
   |nvim-keymaps|      Every keymap in the config, grouped by area.
   |nvim-plugins|      Catalog of all plugins with their options and maps.
   |nvim-notebooks|    Molten / Jupyter notebook workflow and the `jkernel`
                       helper.
 
  vim:tw=78:ts=8:noet:ft=help:norl:
-</content>

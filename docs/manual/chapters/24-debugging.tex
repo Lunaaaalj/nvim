@@ -1,92 +1,23 @@
-% Debugging in Neovim: a user guide to lua/debugger + nvim-dap and its
-% per-project settings (projectrc.nvim). Build with:  latexmk -lualatex debugging-guide.tex
-% (LuaLaTeX: the editor's glyphs ● ◆ ◇ ✕ ▶ come from JetBrains Mono Nerd Font,
-% with Menlo / Apple Symbols as fallbacks.)
-\documentclass[10pt,a4paper]{article}
+% Debugging. Ported from the former docs/debugging-guide.tex (December 2026).
+\chapter{Debugging}\label{ch:debugging}
 
-\usepackage{fontspec}
-\directlua{luaotfload.add_fallback("symfb", {"Menlo:mode=node;", "Apple Symbols:mode=node;", "Zapf Dingbats:mode=node;"})}
-\setmonofont{JetBrainsMono Nerd Font}[Scale=MatchLowercase, RawFeature={fallback=symfb;-calt;-liga}]
-\usepackage{microtype}
-\usepackage[margin=2.1cm]{geometry}
-\usepackage[dvipsnames]{xcolor}
-\usepackage{booktabs}
-\usepackage{longtable}
-\usepackage{tabularx}
-\usepackage{array}
-\usepackage{enumitem}
-\usepackage{fancyhdr}
-\usepackage{listings}
-\usepackage{tikz}
-\usetikzlibrary{positioning,calc}
-\usepackage[most]{tcolorbox}
-\usepackage{xurl}
-\usepackage[hidelinks]{hyperref}
+\begin{glance}
+\begin{description}[leftmargin=2.6cm, labelwidth=2.4cm, style=sameline, font=\sffamily\small\bfseries]
+  \item[What] Build-then-debug for C/C++ (codelldb) and Python (debugpy), with a polished
+        debug UI, breakpoints that survive restarts, attach, and debugging tests.
+  \item[Keys] \key{<leader>d…} (debug), \key{<leader>T…} (tests), \key{<leader>,} (settings).
+  \item[Needs] \s{codelldb} and \s{debugpy} (both installed by Mason); \s{cmake} for CMake
+        projects; \s{clang++}/\s{make} from the Xcode command line tools.
+  \item[Source] \s{lua/debugger/}, \s{lua/plugins/dap.lua}, settings registered through
+        \s{lua/plugins/projectrc.lua}.
+\end{description}
+\end{glance}
 
-\setlist{itemsep=1pt,topsep=3pt}
-\setlength{\parindent}{0pt}
-\setlength{\parskip}{4pt}
-\renewcommand{\arraystretch}{1.2}
-\emergencystretch=3em
-\sloppy
-
-\definecolor{accent}{HTML}{B5762A}
-\definecolor{ink}{HTML}{2B2B2B}
-\definecolor{muted}{HTML}{6B6B6B}
-\definecolor{rule}{HTML}{BBBBBB}
-\definecolor{bpred}{HTML}{C0392B}
-\definecolor{bpyellow}{HTML}{B7860B}
-\definecolor{bpblue}{HTML}{2E6DA4}
-\definecolor{band}{HTML}{F3E6D3}
-\definecolor{tipbg}{HTML}{F6F1EA}
-\definecolor{warnbg}{HTML}{FBEDEA}
-
-% \key{<leader>dc}: a key or command; \s{debug.cwd}: a setting, path or code
-\newcommand{\key}[1]{\texttt{\detokenize{#1}}}
-\newcommand{\s}[1]{\texttt{\detokenize{#1}}}
-\newcommand{\trust}{\textcolor{bpred}{\textsf{\scriptsize\bfseries trust}}}
-\newcommand{\ft}{\textcolor{bpblue}{\textsf{\scriptsize\bfseries ft}}}
-
-\newtcolorbox{tip}[1][Tip]{enhanced, breakable, colback=tipbg, colframe=accent, boxrule=0pt,
-  leftrule=2.5pt, arc=0pt, left=6pt, right=6pt, top=4pt, bottom=4pt,
-  fonttitle=\sffamily\bfseries\small, coltitle=accent, title=#1, attach title to upper={\ \ }}
-\newtcolorbox{warn}[1][Watch out]{enhanced, breakable, colback=warnbg, colframe=bpred, boxrule=0pt,
-  leftrule=2.5pt, arc=0pt, left=6pt, right=6pt, top=4pt, bottom=4pt,
-  fonttitle=\sffamily\bfseries\small, coltitle=bpred, title=#1, attach title to upper={\ \ }}
-
-\lstdefinelanguage{json}{morestring=[b]", stringstyle=\color{ink}, comment=[l]{//},
-  commentstyle=\color{muted}\itshape, literate={:}{{\textcolor{accent}{:}}}1}
-\lstset{basicstyle=\ttfamily\small, columns=fullflexible, keepspaces=true, frame=leftline,
-  framerule=1.5pt, rulecolor=\color{rule}, xleftmargin=10pt, framexleftmargin=6pt,
-  aboveskip=6pt, belowskip=6pt, upquote=true, showstringspaces=false, extendedchars=true}
-
-\pagestyle{fancy}
-\fancyhf{}
-\lhead{\small Debugging in Neovim}
-\rhead{\small \texttt{lua/debugger} · nvim-dap · projectrc.nvim}
-\cfoot{\small\thepage}
-\renewcommand{\headrulewidth}{0.3pt}
-
-\title{\textbf{Debugging in Neovim}\\[4pt]\large C/C++ and Python: a user guide and configuration reference}
-\author{\texttt{\textasciitilde/.config/nvim}}
-\date{December 2026}
-
-\begin{document}
-\maketitle
-\thispagestyle{fancy}
-
-\begin{abstract}
-\noindent
-This guide covers the debugger in this Neovim configuration: how to start a session, what
-you see on screen, how to step and inspect, breakpoints, attaching to running programs and
-debugging tests. The second half is the configuration reference: every option is a
-per-project setting in the Debug tab of the project float (\key{<leader>,}), stored in the
-project's \s{.nvim/settings.json}. It ends with recipes, troubleshooting and a one-page key
-card. C/C++ runs on \textbf{codelldb}, Python on \textbf{debugpy}, both installed by Mason.
-\end{abstract}
-
-\tableofcontents
-\newpage
+This chapter covers how to start a session, what you see on screen, how to step and inspect,
+breakpoints, attaching to running programs and debugging tests. The second half is the
+configuration reference: every option is a per-project setting in the Debug tab of the project
+float (\key{<leader>,}, chapter~\ref{ch:project-settings}), stored in the project's
+\s{.nvim/settings.json}. It ends with recipes, troubleshooting and a one-page key card.
 
 %=============================================================================
 \section{Quick start}
@@ -265,7 +196,7 @@ With no session running, \key{<leader>dc} decides in this order:
 Picker entry & What it is\\
 \midrule
 \endhead
-\emph{launch configurations} & The project's own \s{debug.configurations} (Debug tab, §\ref{sec:configs}), listed first.\\
+\emph{launch configurations} & The project's own \s{debug.configurations} (Debug tab, §\ref{dbg:configs}), listed first.\\
 \s{name  (cmake)} & Each executable target of a CMake project, read from the build tree with the CMake File API. Built with \s{cmake --build <dir> --target <name>} before each launch.\\
 \s{bin/app} & In a Makefile project (or one with a build command in the Build tab), each executable found after the build, newest first.\\
 This file & The current C/C++ file compiled on its own with debug info, into Neovim's cache. A \s{compile_flags.txt} above the file adds its flags.\\
@@ -322,7 +253,7 @@ Key & Action\\
 \begin{tip}[C++ expressions]
 By default codelldb evaluates a simple, Python-like expression language: \s{v[2]},
 \s{sum * 2}, \s{p->next} work, method calls don't. Set the project's evaluator to
-\s{native} (\s{lldb.expressions}, §\ref{sec:lldb}) to evaluate real C++ such as \s{v.size()}.
+\s{native} (\s{lldb.expressions}, §\ref{dbg:lldb}) to evaluate real C++ such as \s{v.size()}.
 \end{tip}
 
 %=============================================================================
@@ -379,7 +310,7 @@ A project can fix its own filters with the setting \s{debug.exception_filters}.
         \s{input()} calls) and attaches as soon as it listens.
   \item[Python: attach to debugpy at host:port] For a debugpy you started yourself, e.g.
         \s{python -m debugpy --listen 5678 --wait-for-client app.py}, or one in a container
-        or on another machine (pair it with a source map, §\ref{sec:recipes}).
+        or on another machine (pair it with a source map, §\ref{dbg:recipes}).
   \item[Python: attach to a running process] By pid. Best effort: macOS blocks it for system
         or hardened Python builds.
 \end{description}
@@ -404,7 +335,7 @@ code it calls, work as usual.
 \end{tabularx}
 
 %=============================================================================
-\section{Configuration}\label{sec:config}
+\section{Configuration}\label{dbg:config}
 
 \subsection{The project float}
 Every option in this section is a \textbf{per-project setting}. Open the project float with
@@ -490,7 +421,7 @@ Default one-file flags: \s{-std=c++20 -g -O0 -Wall -Wextra -fno-omit-frame-point
 the same with \s{-std=c17} for C. The binary's name includes a hash of the command, so new
 flags always produce a fresh build.
 
-\subsection{C/C++ debugger (codelldb)}\label{sec:lldb}
+\subsection{C/C++ debugger (codelldb)}\label{dbg:lldb}
 \begin{longtable}{@{}p{4.3cm} >{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{9cm}@{}}
 \toprule
 Setting & Default & Meaning\\
@@ -517,7 +448,7 @@ Setting & Default & Meaning\\
 \bottomrule
 \end{longtable}
 
-\subsection{Launch configurations}\label{sec:configs}
+\subsection{Launch configurations}\label{dbg:configs}
 For fixed setups, add launch configurations in the first row of the Debug tab
 (\s{debug.configurations}, \trust). They appear first in the picker, named as you name them:
 \begin{lstlisting}[language=json]
@@ -532,7 +463,7 @@ relative to the project. The settings above fill in whatever a configuration lea
 A \s{.vscode/launch.json} also works (``Other configurations…'').
 
 %=============================================================================
-\section{Recipes}\label{sec:recipes}
+\section{Recipes}\label{dbg:recipes}
 
 Each block is a complete \s{.nvim/settings.json}. Trust the file afterwards (\key{T}).
 
@@ -623,7 +554,7 @@ For Python in a container, start \s{debugpy --listen 0.0.0.0:5678} there and use
 
 \subsection*{Where things are kept}
 \begin{tabularx}{\linewidth}{@{}l X@{}}
-\s{<project>/.nvim/settings.json} & the project's settings (§\ref{sec:config})\\
+\s{<project>/.nvim/settings.json} & the project's settings (§\ref{dbg:config})\\
 \s{stdpath("state")/debugger/launch.json} & remembered targets, arguments, Python modules, exception filters\\
 \s{stdpath("state")/debugger/breakpoints.json} & breakpoints of every file\\
 \s{stdpath("cache")/debugger/bin} & ``This file'' binaries\\
@@ -693,7 +624,6 @@ On macOS, \s{stdpath("state")} is \s{~/.local/state/nvim} and \s{stdpath("cache"
 \key{f} / \key{T} & filetype scope / trust\\
 \key{<leader>D} & diagnostic float\\
 \key{:help nvim-keymaps-debug} & in-editor reference\\
+\multicolumn{2}{@{}l}{all keys: appendix~\ref{app:keys}}\\
 \end{tabularx}
 \end{minipage}
-
-\end{document}

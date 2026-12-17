@@ -1,0 +1,159 @@
+% Language servers and diagnostics
+\chapter{Language servers and diagnostics}\label{ch:lsp}
+
+\begin{glance}
+\begin{description}[leftmargin=2.6cm, labelwidth=2.4cm, style=sameline, font=\sffamily\small\bfseries]
+  \item[What] What a language server gives you (go to definition, references, rename, code
+        actions, inlay hints, diagnostics), the hover window, lists of problems (Trouble), and
+        formatting on save.
+  \item[Keys] \key{g…} (go to), \key{K} (hover), \key{<leader>rn}, \key{<leader>ca},
+        \key{[d}/\key{]d}, \key{<leader>D}, \key{<leader>x…} (Trouble), \key{<leader>cf}.
+  \item[Needs] nothing by hand: Mason installs the servers and formatters on first launch.
+  \item[Source] \s{lua/plugins/mason.lua} (servers), \s{lua/defaults/lsp.lua} (keys),
+        \s{lua/plugins/conform.lua} (formatting), \s{hover.lua}, \s{trouble.lua},
+        \s{lua/pyenv.lua}.
+\end{description}
+\end{glance}
+
+\section{Quick start}
+
+\begin{enumerate}
+  \item Open a source file. The language server starts by itself; a progress note appears
+        while it indexes.
+  \item Put the cursor on a function call and press \key{gd}: you're at its definition.
+        \key{<C-o>} brings you back.
+  \item \key{K} shows its documentation in a float.
+  \item Problems appear as signs in the gutter and short messages at the end of the line.
+        \key{]d} jumps to the next one; \key{<leader>ca} offers the fixes the server knows.
+  \item \key{:w}: the file is formatted as it is saved.
+\end{enumerate}
+
+\section{Keys}
+
+\begin{keytable}
+\key{gd} / \key{gD} & go to the definition / declaration\\
+\key{gr} & every reference, in a list\\
+\key{gi} / \key{gy} & go to the implementation / the type's definition\\
+\key{K} & on a closed fold, peek inside it; otherwise the hover window (below)\\
+\key{gK} & hover: choose which source to show\\
+\key{<leader>rn} & rename the symbol everywhere\\
+\key{<leader>ca} & code actions: quick fixes, imports, refactorings (also on a selection)\\
+\key{[d} / \key{]d} & previous / next diagnostic, with its message in a float\\
+\key{<leader>D} & the diagnostics of the current line in a float\\
+\key{<leader>cf} & format the buffer now\\
+\key{<leader>uf} & formatting on save off/on (this session)\\
+\key{<leader>uh} & inlay hints off/on\\
+\key{<leader>xx} / \key{<leader>xb} & Trouble: diagnostics of the whole project / this buffer\\
+\key{<leader>xs} & Trouble: the symbols of this file\\
+\key{<leader>xl} & Trouble: references and definitions of the symbol\\
+\key{<leader>xt} / \key{<leader>xq} & Trouble: TODO comments / the quickfix list\\
+\key{:LspInfo} / \key{:LspLog} / \key{:LspRestart} & which servers run here / their log /
+restart one\\
+\end{keytable}
+
+These keys exist in every buffer that has a language server attached, whichever server it is.
+\key{<leader>d} is the debugger's prefix (chapter~\ref{ch:debugging}), which is why the
+diagnostic float is \key{<leader>D}.
+
+\section{The servers}
+
+Mason installs these and they start by themselves in matching files:
+
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
+\toprule
+Language & Server & Notes\\
+\midrule
+C, C++ & clangd & reads \s{compile_commands.json}; per-project flags in chapter~\ref{ch:project-settings}\\
+Python & pyright, ruff & pyright for types and navigation, on the project's interpreter (below);
+ruff for lint warnings and import sorting\\
+JavaScript, TypeScript & ts\_ls & \\
+HTML, CSS & html, cssls, emmet & emmet expands abbreviations (\s{ul>li*3})\\
+LaTeX & texlab & labels, citations, the build log's warnings\\
+Typst & tinymist & also writes \s{name.pdf} on every save\\
+Lua & lua\_ls & knows Neovim's API when editing this configuration\\
+R & r\_language\_server & also inside R chunks of Quarto documents\\
+\bottomrule
+\end{tabularx}
+
+\subsection{Which Python}
+Every Python feature (the language server, the debugger, the REPL, notebooks, reference pages)
+uses the same interpreter: the first \s{.venv}, \s{venv}, \s{env} or \s{.env} folder found
+from the file up to your home folder; else an activated virtual or conda environment; else the
+first \s{python3} on your \s{PATH}. You never need to activate anything before starting
+Neovim. \key{:PyEnv} shows what the current buffer uses.
+
+An environment whose Python has disappeared (Homebrew upgraded the Python it was made from) is
+skipped with a warning. Repair it with \s{python3 -m venv --upgrade .venv}.
+
+\section{How it behaves}
+
+\subsection{Diagnostics}
+Errors, warnings, notes and hints are marked in the sign column (\textcolor{bpred}{\texttt{✘}},
+\textcolor{bpyellow}{\texttt{▲}}, \texttt{•}, \texttt{»}), summarised at the end of the line,
+and shown in the scrollbar. When a line has several, the most severe wins. \key{]d} and
+\key{[d} open the message as they jump.
+
+\subsection{Hover}
+\key{K} is shared: on a closed fold it shows the fold's contents; anywhere else it opens a hover
+window. The window can show several sources; \key{<C-n>}/\key{<C-p>} switch between them while
+it is open, and \key{gK} picks one directly:
+\begin{enumerate}
+  \item the Zotero item, on a citation key (chapter~\ref{ch:zotero});
+  \item the diagnostics of the line;
+  \item the language server's documentation;
+  \item the debugger's value of the expression, during a session;
+  \item the language reference page (chapter~\ref{ch:references});
+  \item man pages, in shell scripts and Makefiles;
+  \item a dictionary definition.
+\end{enumerate}
+
+\subsection{Inlay hints}
+Where the server supports them, inlay hints show parameter names and inferred types in grey
+inside the code. They are on by default; \key{<leader>uh} toggles them in the buffer. Long
+hints are cut short so they never wrap.
+
+\subsection{Formatting}
+Files are formatted when saved, with the formatter of their language, or the language server's
+when there is none. \key{<leader>uf} turns that off for the session; projects can turn it off
+per filetype (chapter~\ref{ch:project-settings}).
+
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+Language & Formatter\\
+\midrule
+Python & ruff: sort the imports, then format\\
+C, C++ & clang-format, following the project's \s{.clang-format} (without one: LLVM style,
+4-space indents)\\
+Lua & stylua\\
+LaTeX & latexindent, following \s{.latexindent.yaml}\\
+Typst & typstyle\\
+R & styler (the R package: \s{install.packages("styler")})\\
+Quarto, R Markdown & each code chunk with its language's formatter; prose is untouched\\
+HTML, CSS, JSON, YAML, Markdown & prettier\\
+\bottomrule
+\end{tabularx}
+
+\subsection{Trouble}
+The \key{<leader>x} lists open at the bottom: \key{j}/\key{k} move, \key{<CR>} jumps,
+\key{o} jumps and closes, \key{q} closes. They update as you edit.
+
+\section{Adding a language}
+Add the server to \s{ensure_installed} in \s{lua/plugins/mason.lua}, and settings for it, if any,
+to the \s{servers} table in the same file. A formatter goes in \s{lua/plugins/conform.lua}
+(and in Mason's tool list, so it gets installed). The keys need nothing: they attach to any
+server.
+
+\section{When it breaks}
+
+\begin{description}[leftmargin=0.6cm, style=nextline]
+  \item[No completion, no \key{gd}.] \key{:LspInfo} shows whether a server is attached;
+        \key{:Mason} whether it is installed (it may still be installing on a first launch).
+  \item[C++ can't find headers.] clangd needs \s{compile_commands.json}: in CMake,
+        \s{-DCMAKE_EXPORT_COMPILE_COMMANDS=ON}; or flags in the project settings.
+  \item[Python imports are unresolved.] The wrong interpreter: \key{:PyEnv}. Create the
+        project's \s{.venv} or install the package into it.
+  \item[Saving reformats the whole file in a project with another style.] Turn formatting off
+        for it in the project settings, or add the project's style file
+        (\s{.clang-format}, \s{pyproject.toml}).
+  \item[A server misbehaves.] \key{:LspRestart}; \key{:LspLog} for its errors.
+\end{description}

@@ -1,0 +1,157 @@
+% Colours and appearance
+\chapter{Colours and appearance}\label{ch:colorschemes}
+
+\begin{glance}
+\begin{description}[leftmargin=2.6cm, labelwidth=2.4cm, style=sameline, font=\sffamily\small\bfseries]
+  \item[What] Colour schemes with live preview, a dark and a light scheme remembered
+        separately, following the macOS appearance, a transparent or solid background, and
+        the cursor line's style.
+  \item[Keys] \key{<leader>cs} pick a scheme; \key{<leader>u…} toggles (\key{ub}, \key{uB},
+        \key{uT}, \key{uc}, \key{ut}, \key{up}).
+  \item[Needs] nothing beyond a terminal with true colour (kitty).
+  \item[Source] \s{lua/defaults/ui_toggle.lua}, \s{lua/defaults/cursorline.lua},
+        \s{lua/defaults/colors.lua}, one file per scheme in \s{lua/plugins/}.
+\end{description}
+\end{glance}
+
+\section{Quick start}
+
+\begin{enumerate}
+  \item While Neovim is dark, press \key{<leader>cs} and move through the list: each scheme is
+        applied as you move. \key{<CR>} keeps one. It is now your \emph{dark} scheme.
+  \item Press \key{<leader>uB} to switch to light, then \key{<leader>cs} again and pick your
+        \emph{light} scheme.
+  \item From now on \key{<leader>uB} flips between the two. Press \key{<leader>uT} to let
+        macOS decide: Neovim follows the system's appearance by itself.
+  \item If you'd rather see the scheme's own background than your terminal's, press
+        \key{<leader>ub}.
+\end{enumerate}
+
+\section{Keys and commands}
+
+\begin{keytable}
+\key{<leader>cs} & pick a colour scheme, previewed live; \key{<Esc>} puts the old one back\\
+\key{<leader>ub} & \key{:ToggleTransparency}: transparent ↔ solid background\\
+\key{<leader>uB} & \key{:ToggleBackground}: dark ↔ light; also turns automatic mode off\\
+\key{<leader>uT} & \key{:ToggleAutoTheme}: dark/light follows the macOS appearance\\
+\key{<leader>uc} & cursor line style: number → underline → band\\
+\key{<leader>ut} & the context header: the enclosing function or section pinned at the top of
+the window while you scroll\\
+\key{<leader>up} & motion hints (chapter~\ref{ch:fun})\\
+\end{keytable}
+
+Transparency, dark/light, automatic mode and your two schemes are remembered across
+restarts. The cursor line style, the context header and the motion hints are not: each
+starts at its default in every session.
+
+\section{How it behaves}
+
+\subsection{A dark scheme and a light scheme}
+Neovim keeps two favourites, as VS Code does: the scheme you last picked while dark, and the
+one you last picked while light. Switching dark/light, by hand or automatically, loads the
+favourite for the side you are switching to (say \s{nightfox} ↔ \s{dayfox}). When no
+favourite exists yet for that side, the current scheme switches to its own other variant, if
+it has one (\s{kanso}, \s{rose-pine}, \s{everforest}, \dots).
+
+A scheme is only ever filed under the side it really draws. Picking \s{dayfox} while dark
+switches Neovim to light (the scheme sets that itself) and makes it your light favourite; a
+dark-only scheme asked to draw light is never filed as a light favourite.
+
+\begin{warn}[Schemes with only one side]
+Some schemes have no light variant: \s{nightfox} (whose light sibling is the separate
+\s{dayfox}), \s{lackluster}, \s{vesper}, \s{cobalt-kinetic}. Asking them for light changes
+nothing and shows a warning; pick a light favourite with \key{<leader>cs} once and the switch
+works.
+\end{warn}
+
+\subsection{Following macOS}
+With automatic mode on (\key{<leader>uT}), Neovim reads the system appearance when it starts,
+so it comes up on the right side straight away, and checks again every few seconds while it
+has focus and whenever it regains focus. It acts only when the system \emph{changes}: if you
+flip with \key{<leader>uB}, automatic mode turns off, and your choice stays until you turn it
+back on.
+
+\subsection{Transparent or solid}
+By default nothing paints the editor's background, so the terminal's shows through, along
+with kitty's blur. \key{<leader>ub} gives every scheme its own background back. The two
+settings are independent: a transparent light scheme works because kitty swaps its own
+background with the macOS appearance too.
+
+\s{ambar-papel}, the light paper scheme, stays solid even in transparent mode: its dark ink
+over kitty's dark glass would be unreadable.
+
+\subsection{The cursor line}
+The current line is marked only in the window you are typing in, never in terminals, floats or
+lists that have their own selection. In transparent mode the default is quiet: just the line
+number, bold, in the scheme's accent colour. \key{<leader>uc} cycles to an underline across
+the line, then to a soft band. In solid mode the scheme draws its own band.
+
+\subsection{Startup never breaks on a scheme}
+If the remembered scheme can't load (uninstalled, renamed, a fresh machine), Neovim falls
+back to \s{kanso} instead of stopping with an error.
+
+\section{The schemes}
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{13.7cm}@{}}
+\toprule
+Family & Schemes (variants in parentheses)\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Earthy & \s{kanso} (\s{zen}, \s{ink}, \s{mist}, \s{pearl}; the fallback), \s{kanagawa} (\s{wave},
+\s{dragon}, \s{lotus}), \s{everforest}, \s{melange}, \s{gruvbox-material}, \s{zenbones} and its
+family (\s{forestbones}, \s{neobones}, \s{kanagawabones}, \s{seoulbones}, \s{rosebones},
+\s{tokyobones}, \dots), \s{lackluster} (dark only), \s{nightfox} (and \s{dayfox}, \s{dawnfox},
+\s{duskfox}, \s{nordfox}, \s{terafox}, \s{carbonfox}), \s{catppuccin} (\s{latte}, \s{frappe},
+\s{macchiato}, \s{mocha})\\
+Warm & \s{rose-pine} (\s{main}, \s{moon}, \s{dawn}), \s{kanagawa-paper} (\s{ink}, \s{canvas}),
+\s{bamboo}, \s{flexoki}, \s{evergarden} (\s{fall}, \s{summer}, \dots), \s{vesper} (dark only)\\
+Ámbar Glass & \s{ambar-cielo} (dark, every colour chosen to read well on kitty's glass),
+\s{ambar-papel} (light paper), \s{ambar-glass} (either, following dark/light)\\
+Cool & \s{cobalt-kinetic} (dark only)\\
+\end{longtable}
+
+Neovim's own schemes (\s{habamax}, \s{retrobox}, \s{sorbet}, \dots) are in the picker too.
+
+\begin{tip}[Ámbar Glass with \key{<leader>uB}]
+To flip the Ámbar Glass palette between dark and light, use \s{ambar-glass}: the variant
+schemes \s{ambar-cielo} and \s{ambar-papel} fix their own side, so flipping away from them
+loads your other favourite instead.
+\end{tip}
+
+\section{Settings and state}
+
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+File & Holds\\
+\midrule
+\s{~/.local/state/nvim/colorscheme} & the last scheme loaded\\
+\s{~/.local/state/nvim/ui.json} & transparency, dark/light, automatic mode, and the two
+favourites\\
+\bottomrule
+\end{tabularx}
+
+Both live outside the configuration, so trying schemes never shows up in \s{git status}.
+Deleting them starts over from \s{kanso}, transparent, dark.
+
+\subsection{Adding a scheme}
+Add one file in \s{lua/plugins/} for the plugin. If the scheme has an option for a
+transparent background, pass it \s{vim.g.ui_transparent} (not \s{true}), so \key{<leader>ub}
+reaches it. Schemes without such an option still work: after any scheme loads, the
+configuration removes the background from the core highlight groups itself.
+
+\section{When it breaks}
+
+\begin{description}[leftmargin=0.6cm, style=nextline]
+  \item[A plugin's window has a solid background in transparent mode.] That plugin uses a
+        highlight group the configuration doesn't clear. Add the group to
+        \s{transparent_groups} in \s{lua/defaults/init.lua}.
+  \item[\key{<leader>uB} warns and nothing changes.] The current scheme has no variant for the
+        other side, and no favourite is set for it. Switch to a scheme that has both, or pick a
+        favourite for that side.
+  \item[Neovim comes up light although macOS is dark.] Automatic mode is off
+        (\key{<leader>uB} turns it off). \key{<leader>uT} turns it back on.
+  \item[Colours look washed out or wrong.] The terminal isn't advertising true colour; in
+        kitty this works out of the box. \key{:checkhealth} reports the terminal's colours.
+\end{description}

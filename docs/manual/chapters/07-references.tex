@@ -1,0 +1,72 @@
+% Reference pages
+\chapter{Reference pages}\label{ch:references}
+
+\begin{glance}
+\begin{description}[leftmargin=2.6cm, labelwidth=2.4cm, style=sameline, font=\sffamily\small\bfseries]
+  \item[What] Reference documentation for C, C++, Python and R, offline, from tools that know the
+        versions you have installed: in the hover window, as a full page in a split, or searched
+        by topic.
+  \item[Keys] \key{K} then \key{<C-n>}, \key{<leader>K}, \key{<leader>fd}.
+  \item[Needs] C: \s{man}. C++: \s{cppman} and \s{groff} (\s{pipx install cppman},
+        \s{brew install groff}). Python: nothing. R: R itself.
+  \item[Source] \s{lua/refdocs/}.
+\end{description}
+\end{glance}
+
+\section{Quick start}
+
+\begin{enumerate}
+  \item In a C++ file, put the cursor on \s{push_back} in \s{v.push_back(x)}.
+  \item Press \key{K}: the language server's hover appears. Press \key{<C-n>}: the hover switches
+        to the reference page for \s{std::vector::push_back}.
+  \item For the full page, press \key{<leader>K}. It opens in a split on the right; \key{q}
+        closes it.
+\end{enumerate}
+
+\section{Keys}
+
+\begin{keytable}
+\key{K}, then \key{<C-n>} & the reference page in the hover window (\key{gK} to choose)\\
+\key{<leader>K} / \key{:Ref [topic]} & the full page for the word under the cursor (or the
+topic), in a split reused for every page\\
+\key{<leader>fd} / \key{:RefSearch [c|cpp|python|r]} & search every topic of the language, with
+the page as preview; \key{<C-e>} looks up exactly what you typed\\
+\multicolumn{2}{@{}l}{\textit{In a page}}\\
+\key{K} / \key{<C-]>} & follow the word under the cursor, relative to the page (\key{<C-o>}
+back)\\
+\key{gO} & the page's sections, to jump to one\\
+\key{q} & close\\
+\end{keytable}
+
+The language is the buffer's, or in Quarto, R Markdown and Markdown, the language of the chunk
+under the cursor.
+
+\section{Where the pages come from}
+
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
+\toprule
+Language & Source & What it understands\\
+\midrule
+C & \s{man}, sections 3, 2, 1 & \s{printf} is the C function, not the shell command\\
+C++ & cppreference, through \s{cppman} & \s{v.push_back} becomes \s{std::vector::push_back},
+using the language server's type for \s{v}\\
+Python & \s{pydoc}, with the project's interpreter & \s{np.linspace} is that project's numpy;
+\s{import … as} aliases are followed\\
+R & the installed help pages & any installed package and \s{pkg::fn}; renv projects use their
+own library\\
+\bottomrule
+\end{tabularx}
+
+C++ pages are downloaded on first use and kept in \s{~/.cache/cppman}. To have all of
+cppreference offline at once, run \s{cppman -c} once (it takes a while).
+
+\section{When it breaks}
+
+\begin{description}[leftmargin=0.6cm, style=nextline]
+  \item[``No page'' for C++.] \s{cppman} or \s{groff} is missing, or there is no network for a
+        page not yet cached.
+  \item[Python shows the wrong version of a library.] The page comes from the project's
+        interpreter: \key{:PyEnv} shows which.
+  \item[A C function opens the shell command's page.] That function has no section 3 page
+        installed. \key{:Man 3 name} asks for a section explicitly.
+\end{description}
