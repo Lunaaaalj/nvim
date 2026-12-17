@@ -1,0 +1,38 @@
+% Just for fun
+\chapter{Just for fun}\label{ch:fun}
+
+\begin{glance}
+\begin{description}[leftmargin=2.6cm, labelwidth=2.4cm, style=sameline, font=\sffamily\small\bfseries]
+  \item[What] Animations made of your code, typing practice, and motion hints for learning Vim's
+        moves.
+  \item[Keys] \key{<leader>fml}, \key{<leader>flife}, \key{<leader>ty}, \key{<leader>tY},
+        \key{<leader>up}.
+  \item[Source] \s{lua/plugins/cellular-automaton.lua}, \s{typr.lua}, \s{precognition.lua}.
+\end{description}
+\end{glance}
+
+\begin{keytable}
+\key{<leader>fml} & make it rain: the buffer's characters fall to the bottom of the window\\
+\key{<leader>flife} & Conway's Game of Life, played with the buffer's characters\\
+\key{<leader>ty} / \key{:Typr} & typing practice\\
+\key{<leader>tY} / \key{:TyprStats} & your typing statistics: speed, accuracy, history\\
+\key{<leader>up} & motion hints on/off\\
+\end{keytable}
+
+\section{Animations}
+\key{<leader>fml} and \key{<leader>flife} only animate: the buffer itself is never changed.
+\key{q}, \key{<Esc>} or \key{<CR>} stops them.
+
+\section{Typing practice}
+\key{<leader>ty} opens a typing test. Type the words shown; mistakes are marked as you
+go, and the result (words per minute, accuracy) is saved. \key{<leader>tY} shows how you have
+been doing over time.
+
+\section{Motion hints}
+\key{<leader>up} shows, around the cursor, where the common motions would take you: \key{w},
+\key{b} and \key{e} along the line, \texttt{\textasciicircum} and \key{$} at its ends, \texttt{\{} and \texttt{\}} at
+the paragraph's edges. A way to learn the motions by seeing them. Off at every start.
+
+\section{Elsewhere}
+The dashboard's 29 animated background pieces (chapter~\ref{ch:dashboard}) belong here too;
+\key{<leader>uA} picks one with a live preview.

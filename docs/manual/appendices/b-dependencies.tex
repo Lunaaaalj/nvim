@@ -1,0 +1,67 @@
+% External programs
+\chapter{External programs}\label{app:dependencies}
+
+Mason installs the language servers, the formatters (ruff, stylua, clang-format, latexindent,
+typstyle, prettier) and the debug adapters (codelldb, debugpy) by itself, on the first launch.
+Everything below is installed by hand. Nothing is required except Neovim and git: each feature
+needs only its own row.
+
+\newcommand{\deprow}[3]{#1 & #2 & #3\\}
+\newenvironment{deptable}
+  {\begin{longtable}{@{}>{\raggedright\arraybackslash}p{4.0cm} >{\raggedright\arraybackslash}p{6.0cm} >{\raggedright\arraybackslash}p{5.9cm}@{}}
+   \toprule Program & Install & Needed for\\ \midrule \endhead \bottomrule \endfoot}
+  {\end{longtable}}
+
+\section{Core}
+\begin{deptable}
+\deprow{Neovim 0.11, git}{\s{brew install neovim git}}{everything}
+\deprow{kitty}{\s{brew install --cask kitty}}{images: the PDF viewer, plots, album covers;
+the cursor trail. Everything else works in any terminal}
+\deprow{a Nerd Font}{e.g. \s{brew install --cask font-jetbrains-mono-nerd-font}}{icons}
+\deprow{\s{make}, \s{clang++}}{\s{xcode-select --install}}{the fuzzy finder's sorter; C/C++}
+\deprow{\s{ripgrep}}{\s{brew install ripgrep}}{text search, the dashboard's TODO counts}
+\deprow{\s{lazygit}}{\s{brew install lazygit}}{\key{<leader>gg} (chapter~\ref{ch:git})}
+\deprow{\s{gh}, logged in}{\s{brew install gh}, \s{gh auth login}}{the dashboard's GitHub
+parts, the GitHub float (chapter~\ref{ch:github})}
+\deprow{\s{node}}{\s{brew install node}}{the Node REPL; some language servers}
+\end{deptable}
+
+\section{Documents}
+\begin{deptable}
+\deprow{poppler, ImageMagick}{\s{brew install poppler imagemagick}}{the PDF viewer and every
+preview (chapter~\ref{ch:pdf-viewer})}
+\deprow{\s{typst}}{\s{brew install typst}}{Typst and Markdown previews, templates}
+\deprow{\s{pandoc}}{\s{brew install pandoc}}{the Markdown preview}
+\deprow{MacTeX}{\s{brew install --cask mactex}}{LaTeX (latexmk, SyncTeX)}
+\deprow{\s{quarto}}{\s{brew install quarto}}{Quarto previews}
+\deprow{Zotero 7, Better BibTeX, \s{sqlite3}, \s{curl}}{zotero.org; the Better BibTeX add-on from
+its site}{citations (chapter~\ref{ch:zotero})}
+\end{deptable}
+
+\section{Languages}
+\begin{deptable}
+\deprow{\s{uv}}{\s{brew install uv}}{notebook kernels and the IPython REPL over a project's
+environment; installing jupytext}
+\deprow{\s{jupytext}}{\s{uv tool install jupytext}}{opening \s{.ipynb} files}
+\deprow{Neovim's Python host}{\s{python3 -m venv ~/.virtualenvs/neovim}, then its \s{pip install
+pynvim jupyter_client nbformat}}{notebooks (Molten)}
+\deprow{R}{\s{brew install r}}{R, its kernels and reference pages}
+\deprow{IRkernel}{in R: \s{install.packages("IRkernel")}, \s{IRkernel::installspec()}}{R in
+notebooks}
+\deprow{styler, languageserver}{in R: \s{install.packages(c("styler", "languageserver"))}}{R
+formatting; a fallback for the R language server}
+\deprow{radian (optional)}{\s{uv tool install radian}}{a nicer R REPL}
+\deprow{\s{cmake}}{\s{brew install cmake}}{debugging and testing CMake projects}
+\deprow{\s{cppman}, \s{groff}}{\s{pipx install cppman}, \s{brew install groff}}{C++ reference
+pages (chapter~\ref{ch:references})}
+\end{deptable}
+
+\section{AI and extras}
+\begin{deptable}
+\deprow{\s{claude}, logged in}{claude.com/claude-code}{the Claude panel and chats, the writing
+companion, Claude's drafts on GitHub}
+\deprow{\s{swiftc}}{\s{xcode-select --install}}{the chatter sounds' player}
+\deprow{\s{afplay}}{part of macOS}{sound cues}
+\deprow{the \s{nvim()} shell function (optional)}{in \s{~/.zshrc}, see
+chapter~\ref{ch:overview}}{your shell following Neovim's directory}
+\end{deptable}

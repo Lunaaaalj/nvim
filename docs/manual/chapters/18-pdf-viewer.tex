@@ -1,0 +1,98 @@
+% The PDF viewer
+\chapter{The PDF viewer}\label{ch:pdf-viewer}
+
+\begin{glance}
+\begin{description}[leftmargin=2.6cm, labelwidth=2.4cm, style=sameline, font=\sffamily\small\bfseries]
+  \item[What] PDFs drawn inside Neovim with kitty's graphics: scrolling, zoom, two-page
+        spreads, search, links, colours that follow the scheme. The LaTeX, Typst, Markdown and
+        Quarto previews are this same viewer in a split.
+  \item[Keys] single letters inside the viewer; \key{?} lists them.
+  \item[Needs] kitty (or another terminal with the kitty graphics protocol), not over ssh;
+        \s{poppler} and \s{imagemagick} (\s{brew install poppler imagemagick}).
+  \item[Source] \s{lua/pdfview/}.
+\end{description}
+\end{glance}
+
+\section{Quick start}
+
+\begin{enumerate}
+  \item \key{:e paper.pdf}, or open a PDF from the file tree. The first page fills the window.
+  \item \key{j}/\key{k} scroll, flowing from one page into the next; \key{J}/\key{K} turn whole
+        pages; \key{w} fits the page's width.
+  \item \key{/} searches the text; \key{n}/\key{N} go through the matches.
+  \item \key{q} closes it. Opening it again later returns to the same page and zoom.
+\end{enumerate}
+
+Outside kitty, PDFs open in the system's viewer instead.
+
+\section{Keys}
+
+\begin{keytable}
+\key{j} / \key{k}, mouse wheel & scroll down / up; past the edge of a page it flows into the
+next or previous one\\
+\key{h} / \key{l} & pan sideways when zoomed in; otherwise previous / next page\\
+\key{<C-d>} / \key{<C-u>} & half a screen down / up\\
+\key{J} / \key{K} & next / previous page (also \key{<PageDown>}/\key{<PageUp>},
+\key{<C-f>}/\key{<C-b>}, \key{<BS>}); \key{3J} moves three\\
+\key{gg} / \key{G} / \key{12G} & first page / last page / page 12\\
+\key{+} / \key{-} & zoom in / out\\
+\key{0} / \key{w} & fit the page / fit the width\\
+\key{s} & two pages side by side, and back\\
+\key{/} / \key{n} / \key{N} & search (case-insensitive unless you type a capital) / next /
+previous match\\
+\key{<CR>}, click & follow the link under the cursor or mouse; elsewhere, jump to the source
+line (previews and LaTeX)\\
+\key{<C-o>} & back to where you were before a link or search jump\\
+\key{c} & colours: the scheme's ↔ black on white paper\\
+\key{x} / \key{<Esc>} & clear highlights and the search\\
+\key{r} & re-render\\
+\key{q} & close\\
+\key{?} & this list\\
+\multicolumn{2}{@{}l}{\textit{In previews only}}\\
+\key{z} & reading mode: the PDF in a large float over the editor; again to go back\\
+\key{f} & live follow: the page tracks the cursor in the source\\
+\end{keytable}
+
+\key{<Space>} is left alone, so leader keys still work while the viewer has focus.
+
+\section{How it behaves}
+
+\subsection{Colours}
+By default the ink takes your scheme's text colour and the paper disappears, so the page
+sits on your terminal's background like the rest of the editor. Photographs and other raster
+figures keep their own colours; vector drawings are recoloured with the text. \key{c} switches
+to black on white, for figures whose colours matter.
+
+\subsection{What is remembered}
+For each PDF: the page, zoom, spread and colours, in \s{~/.local/state/nvim/pdfview.json}.
+
+\subsection{Links and jumping to the source}
+Internal links (\cs{ref}, citations, the table of contents) jump to their page; web links
+open in the browser. Clicking anywhere else on a page that came from LaTeX (any PDF with a
+\s{.synctex.gz} beside it) jumps to the source line that produced it. In the Typst, Markdown
+and Quarto previews the same click works by matching the words you clicked against the source.
+
+\subsection{Speed}
+Each page is rendered once per zoom level and kept, and the pages around the current one are
+prepared in the background, so scrolling and turning pages don't wait. Switching to a new
+frame never flickers: the old image stays until the new one is ready.
+
+\subsection{Previews}
+The previews (chapters~\ref{ch:latex}, \ref{ch:typst}, \ref{ch:markdown}, \ref{ch:quarto})
+open the viewer in a split on the right, sized to the shape of the page. A status in the
+split's top bar says when the document is compiling or when the last compile failed, so an
+outdated page is never mistaken for a fresh one. Sessions (chapter~\ref{ch:windows}) reopen
+the preview split.
+
+\section{When it breaks}
+
+\begin{description}[leftmargin=0.6cm, style=nextline]
+  \item[Nothing is drawn, and there is no error.] The terminal isn't kitty, or Neovim runs over
+        ssh, or tmux is in between. Everything else in this chapter needs the kitty graphics
+        protocol.
+  \item[``pdftoppm not found'' or ``magick not found''.] \s{brew install poppler imagemagick}.
+  \item[Clicking doesn't jump to the LaTeX source.] There is no \s{.synctex.gz} next to the
+        PDF; compile with VimTeX (it enables SyncTeX).
+  \item[The page looks blurry right after zooming.] It is shown scaled while the sharp version
+        renders; it sharpens a moment later. \key{r} renders again.
+\end{description}

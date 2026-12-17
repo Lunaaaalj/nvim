@@ -6,7 +6,8 @@
 -- Glue that lives here, not in the plugin: theme-derived colours (through
 -- defaults/colors.lua, re-applied on ColorScheme), transparency from
 -- g:ui_transparent, and build/run/test sent to a project shell from
--- lua/terminals (so <leader>tq turns its errors into a quickfix list). The
+-- lua/terminals (so <leader>tq turns its errors into a quickfix list), and the
+-- debugger's options (lua/debugger/settings.lua) added to the Debug tab. The
 -- hooks into conform, clangd and nvim-dap are in their own specs. The float's
 -- filetype `projectrc` is in cursorline.lua's `unmanaged_ft`.
 
@@ -60,10 +61,14 @@ return {
         { "<leader>br", build("run"), desc = "Build: project run command" },
         { "<leader>bt", build("test"), desc = "Build: project test command" },
     },
-    opts = {
-        transparent = function() return vim.g.ui_transparent end,
-        runner = runner,
-    },
+    opts = function()
+        return {
+            transparent = function() return vim.g.ui_transparent end,
+            runner = runner,
+            -- the debugger's options (lua/debugger/settings.lua), in the Debug tab
+            settings = require("debugger.settings").schema,
+        }
+    end,
     config = function(_, opts)
         require("projectrc").setup(opts)
         set_hl()

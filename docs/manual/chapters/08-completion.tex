@@ -1,0 +1,94 @@
+% Completion and snippets
+\chapter{Completion and snippets}\label{ch:completion}
+
+\begin{glance}
+\begin{description}[leftmargin=2.6cm, labelwidth=2.4cm, style=sameline, font=\sffamily\small\bfseries]
+  \item[What] The completion menu while typing, snippets for every language, and two hand-written
+        sets of math snippets for LaTeX and Typst that expand as you type.
+  \item[Keys] in insert mode: \key{<C-Space>}, \key{<C-e>}, \key{<CR>}, \key{<Tab>},
+        \key{<S-Tab>}.
+  \item[Source] \s{lua/plugins/cmp.lua}, \s{lua/plugins/luasnip.lua},
+        \s{lua/snippets/tex.lua}, \s{lua/snippets/typst.lua}.
+\end{description}
+\end{glance}
+
+\section{Keys}
+
+\begin{keytable}
+\key{<C-Space>} & open the menu\\
+\key{<C-e>} & close it\\
+\key{<CR>} & accept the selected item (the first one if none is selected)\\
+\key{<Tab>} / \key{<S-Tab>} & next / previous item; inside a snippet, the next / previous
+field\\
+\end{keytable}
+
+The menu opens by itself as you type. Its entries come, best first, from: the language server,
+snippets, Zotero citation keys (inside \cs{cite\{…\}} and after \s{@},
+chapter~\ref{ch:zotero}), then words from the buffer and file paths.
+
+\section{Snippets}
+
+A snippet is a template that expands from a short trigger, with fields you move through with
+\key{<Tab>}. There are two kinds:
+\begin{itemize}
+  \item \textbf{ordinary snippets}: type the trigger, choose it in the menu or press
+        \key{<Tab>};
+  \item \textbf{autosnippets}: they expand the moment you finish typing the trigger. The math
+        snippets below are mostly of this kind, and only fire inside math.
+\end{itemize}
+Every language has the common VS Code snippets (\s{for}, \s{class}, \s{main}, \dots).
+
+\subsection{LaTeX}
+In text:
+\begin{keytable}
+\key{mk} / \key{dm} & inline math \s{$…$} / display math \cs{[…\textbackslash]}\\
+\key{aln} & an \s{align} environment\\
+\key{beg}, \key{fig}, \key{tab}, \key{enum}, \key{item}, \key{eqn}, \key{template} +
+\key{<Tab>} & environments and a document skeleton\\
+\key{sec}, \key{ssec}, \key{sssec}, \key{chap}, \key{pkg} + \key{<Tab>} & \cs{section\{\}} and
+its relatives, \cs{usepackage\{\}}\\
+\end{keytable}
+
+Inside math, expanding as you type:
+\begin{keytable}
+\key{//} & a fraction; \key{x/} makes \s{x} the numerator\\
+\key{x2} & \s{x_{2}}: any letter followed by a digit\\
+\key{__} / \key{td} & a subscript / a superscript; \key{sr} \s{^2}, \key{cb} \s{^3}, \key{invs}
+\s{^{-1}}\\
+\key{xhat} / \key{xbar} & \cs{hat\{x\}} / \cs{bar\{x\}}, after any letter\\
+\key{@a} … \key{@w}, \key{@G} … \key{@W} & Greek letters: \cs{alpha} … \cs{omega},
+\cs{Gamma} … \cs{Omega}\\
+\key{sum}, \key{prod}, \key{lim}, \key{dint} & with their limits as fields\\
+\key{lr(}, \key{lr[}, \texttt{lr\{}, \key{lra} & \cs{left( … \textbackslash right)} pairs, angle
+brackets\\
+\key{->}, \key{=>}, \key{iff}, \key{<=}, \key{>=}, \key{!=}, \key{~~} & arrows and relations\\
+\key{xx}, \key{**}, \key{nn}, \key{uu}, \key{AA}, \key{EE} & \cs{times}, \cs{cdot},
+∩, ∪, ∀, ∃\\
+\key{RR}, \key{QQ}, \key{ZZ}, \key{NN}, \key{CC} & blackboard letters\\
+\key{ooo}, \key{...} & ∞, ellipses\\
+\key{nabl}, \key{del}, \key{sq}, \key{ddt}, \key{ddx} & ∇, ∂, a square root, derivatives\\
+\key{tt}, \key{bf}, \key{cal} & text, bold, calligraphic\\
+\key{pmat}, \key{bmat}, \key{vmat} + \key{<Tab>} & matrices\\
+\end{keytable}
+
+\begin{warn}[All math snippets stopped working]
+They ask VimTeX whether the cursor is in math. When none fire, VimTeX didn't start: see
+chapter~\ref{ch:latex}, \emph{When it breaks}.
+\end{warn}
+
+\subsection{Typst}
+The same triggers, with Typst's names: \key{mk}, \key{dm}, \key{//} (\s{frac(a, b)}), \key{x2}
+(\s{x_2}), \key{xhat} (\s{hat(x)}), \key{@a} (\s{alpha}), \key{lr|} (\s{abs()}), \key{nrm}
+(\s{norm()}), \key{lra} (angle brackets). Math is recognised between the \s{$} signs, never
+inside a string.
+
+Typst math already turns \s{->}, \s{=>}, \s{<=}, \s{!=}, \s{...}, \s{oo}, \s{RR} and \s{x/y} into
+symbols, so those have no snippets. And because an autosnippet that is the start of a native
+name would break it (\s{del} inside \s{delta}), \key{sum}, \key{prod}, \key{lim}, \key{dint},
+\key{pmat}, \key{cases} are \key{<Tab>} snippets here. In text: \key{template}, \key{fig},
+\key{tab}, \key{grid}, \key{eqn}, \key{code}, \key{link}, \key{fn}, \key{bib}, \key{note}.
+
+\section{Adding snippets}
+Hand-written snippets live in \s{lua/snippets/<filetype>.lua}, in LuaSnip's Lua format; a new
+file is picked up on the next start. For Typst, compile anything you add: symbol names change
+between Typst versions.

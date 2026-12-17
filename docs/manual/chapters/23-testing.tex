@@ -1,0 +1,82 @@
+% Tests
+\chapter{Tests}\label{ch:testing}
+
+\begin{glance}
+\begin{description}[leftmargin=2.6cm, labelwidth=2.4cm, style=sameline, font=\sffamily\small\bfseries]
+  \item[What] Running the test under the cursor, a file, or a whole suite from the editor, with
+        results in the gutter, a summary tree, and debugging a single test.
+  \item[Keys] \key{<leader>T…}.
+  \item[Needs] Python: \s{pytest} in the project's environment. C/C++: \s{cmake} and tests
+        registered with CTest (GoogleTest, Catch2 or doctest).
+  \item[Source] \s{lua/plugins/neotest.lua}; the build step is in \s{lua/debugger/}.
+\end{description}
+\end{glance}
+
+\section{Quick start}
+
+\begin{enumerate}
+  \item Open a test file (\s{test_parser.py}, \s{parser_test.cpp}).
+  \item Put the cursor inside a test and press \key{<leader>Tr}. A mark in the gutter shows it
+        running, then passed or failed.
+  \item On a failure, the error appears on the failing line; \key{<leader>To} shows the full
+        output.
+  \item \key{<leader>Td} runs the same test under the debugger, stopping at your breakpoints.
+\end{enumerate}
+
+\section{Keys}
+
+\begin{keytable}
+\key{<leader>Tr} & run the nearest test\\
+\key{<leader>Tf} & run every test in the file\\
+\key{<leader>Td} & debug the nearest test (chapter~\ref{ch:debugging})\\
+\key{<leader>Ts} & the summary: every test of the project as a tree\\
+\key{<leader>To} & the output panel\\
+\key{<leader>TX} & stop the running tests\\
+\end{keytable}
+
+In the summary: \key{<CR>} expands a node, \key{r} runs it, \key{d} debugs it, \key{o} shows
+its output, \key{i} jumps to it in the code, \key{J}/\key{K} move to the next / previous
+failure, \key{m} marks tests and \key{R} runs the marked ones.
+
+\section{How it behaves}
+
+\subsection{Python}
+Tests run with pytest, on the project's interpreter (its \s{.venv}, the same one the language
+server and the debugger use; \key{:PyEnv} shows which). pytest must be installed in that
+environment. Debugging a test steps into library code too, not only yours.
+
+\subsection{C and C++}
+Tests are found through CTest, so the CMake project needs \s{enable_testing()} and a discovery
+call for its test executables:
+\begin{lstlisting}
+enable_testing()
+add_executable(parser_test parser_test.cpp)
+target_link_libraries(parser_test GTest::gtest_main)
+include(GoogleTest)
+gtest_discover_tests(parser_test)
+\end{lstlisting}
+(\s{catch_discover_tests} for Catch2, \s{doctest_discover_tests} for doctest.) CTest only runs
+what is already built, so \key{<leader>Tr}, \key{<leader>Tf} and \key{<leader>Td}
+\textbf{build the project first} (\s{cmake --build}). If the build fails, the compiler errors go
+to the quickfix list and no stale test runs.
+
+The build needs a configured build tree. If the project has none yet, configure it once:
+\s{cmake -S . -B build} in a terminal, or start the debugger with \key{<leader>dc}, which
+configures one into \s{build/} as a Debug build.
+
+\subsection{Sounds}
+With sound cues on (chapter~\ref{ch:sounds}), a run you started ends with the \emph{ok} or
+\emph{fail} sound. Results loaded from an earlier run, when you open a file, stay silent.
+
+\section{When it breaks}
+
+\begin{description}[leftmargin=0.6cm, style=nextline]
+  \item[No tests found (Python).] pytest isn't installed in the project's environment, or the
+        file isn't named \s{test_*.py} / \s{*_test.py}.
+  \item[No tests found (C++).] The tests aren't registered with CTest
+        (\s{gtest_discover_tests} or similar), or the project has no build tree yet: the test
+        keys only build a project that is already configured (see above).
+  \item[A test passes in the terminal but fails here.] Check the working directory and the
+        interpreter: \key{:PyEnv} for Python, the build directory for CMake
+        (\s{cmake.build_dir}, chapter~\ref{ch:debugging}).
+\end{description}

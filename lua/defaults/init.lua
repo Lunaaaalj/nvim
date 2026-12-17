@@ -57,6 +57,10 @@ require("music").setup()
 -- Panels (terminals, Claude, references) stack in one right column; split keys.
 require("layout").setup()
 
+-- Debugger breakpoints persist across restarts; restored when a file is read
+-- (loads nvim-dap only for files that have some). The rest is lua/plugins/dap.lua.
+require("debugger.breakpoints").setup()
+
 -- C/C++/Python/R references: <leader>K page, <leader>fd search, :Ref (K via hover.nvim).
 require("refdocs").setup()
 

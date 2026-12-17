@@ -1,0 +1,81 @@
+% The user manual of this Neovim configuration.
+%   make -C docs/manual        regenerate the keys appendix, build, copy to docs/manual.pdf
+% LuaLaTeX only (fontspec + luaotfload fallbacks); see preamble.tex.
+% Chapters are \input (not \include): the build goes to build/, and \include
+% would need build/chapters/ to exist before TeX writes its .aux there.
+\documentclass[10pt,a4paper,oneside,openany]{book}
+
+\input{preamble}
+
+\hypersetup{pdftitle={Neovim configuration manual}, pdfauthor={~/.config/nvim}}
+
+\begin{document}
+
+\frontmatter
+\begin{titlepage}
+  \sffamily
+  \vspace*{5cm}
+  {\color{accent}\rule{\linewidth}{1.5pt}}\\[14pt]
+  {\Huge\bfseries Neovim configuration\par}
+  \vspace{6pt}
+  {\LARGE The manual\par}
+  \vspace{10pt}
+  {\color{accent}\rule{\linewidth}{0.5pt}}\\[10pt]
+  {\large How to use every feature of \texttt{\textasciitilde/.config/nvim}\par}
+  \vfill
+  {\small\color{muted} Neovim 0.11 \quad·\quad macOS \quad·\quad kitty\\[2pt]
+   Built \today\par}
+\end{titlepage}
+
+\tableofcontents
+\input{chapters/00-reading}
+
+\mainmatter
+
+\part{Basics}
+\input{chapters/01-overview}
+\input{chapters/02-dashboard}
+\input{chapters/03-colorschemes}
+\input{chapters/04-windows}
+\input{chapters/05-navigation}
+
+\part{Editing}
+\input{chapters/06-lsp}
+\input{chapters/07-references}
+\input{chapters/08-completion}
+\input{chapters/09-text-objects}
+
+\part{Terminals and AI}
+\input{chapters/10-terminals}
+\input{chapters/11-claude}
+\input{chapters/12-writing}
+
+\part{Documents}
+\input{chapters/13-notebooks}
+\input{chapters/14-quarto}
+\input{chapters/15-latex}
+\input{chapters/16-typst}
+\input{chapters/17-markdown}
+\input{chapters/18-pdf-viewer}
+\input{chapters/19-zotero}
+
+\part{Development}
+\input{chapters/20-git}
+\input{chapters/21-github}
+\input{chapters/22-project-settings}
+\input{chapters/23-testing}
+\input{chapters/24-debugging}
+
+\part{Extras}
+\input{chapters/25-notifications}
+\input{chapters/26-sounds}
+\input{chapters/27-music}
+\input{chapters/28-fun}
+
+\appendix
+\input{appendices/a-keys}
+\input{appendices/b-dependencies}
+\input{appendices/c-state-files}
+\input{appendices/d-troubleshooting}
+
+\end{document}

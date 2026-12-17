@@ -1,0 +1,78 @@
+% Music
+\chapter{Music}\label{ch:music}
+
+\begin{glance}
+\begin{description}[leftmargin=2.6cm, labelwidth=2.4cm, style=sameline, font=\sffamily\small\bfseries]
+  \item[What] Controlling the Apple Music app from Neovim: a player with your library (playlists,
+        artists, albums, songs, queue), album covers, and the current song in the statusline.
+        Neovim plays nothing itself.
+  \item[Keys] \key{<leader>M…} (\key{<leader>m} is the notebook prefix); \key{5} on the
+        dashboard.
+  \item[Needs] macOS with the Music app; kitty for the covers.
+  \item[Source] \s{lua/music/}.
+\end{description}
+\end{glance}
+
+\section{Quick start}
+
+\begin{enumerate}
+  \item \key{<leader>Mp} plays or pauses (it starts Music in the background if needed). The
+        statusline shows \s{Artist – Title 1:23}.
+  \item \key{<leader>Mo} opens the player: your library above, the current song below.
+  \item \key{3} goes to Albums, shown as a grid of covers; move with \key{hjkl}, \key{<CR>}
+        opens one, \key{P} plays it.
+\end{enumerate}
+
+The first time, macOS asks whether your terminal may control Music: allow it.
+
+\section{Keys}
+
+\begin{keytable}
+\key{<leader>Mo} & the player\\
+\key{<leader>Mp} & play / pause\\
+\key{<leader>Mn} / \key{<leader>MN} & next / previous track\\
+\key{<leader>Ms} & search songs (the player on its Songs tab, filter open)\\
+\multicolumn{2}{@{}l}{\textit{In the player}}\\
+\key{j} / \key{k} / \key{gg} / \key{G} & move\\
+\key{<Tab>} / \key{<S-Tab>}, \key{1}–\key{5} & switch tabs: Playlists, Artists, Albums, Songs,
+Queue\\
+\key{l} / \key{<Right>} & open; on a song, play it\\
+\key{h} / \key{<BS>} & back\\
+\key{<CR>} & play: a playlist in order, an album or artist through the queue, a song in its
+context\\
+\key{a} & add to the queue (starts it when nothing is playing)\\
+\key{P} & play the selection\\
+\key{/} & filter as you type (every word must match); \key{<Esc>} keeps the filter\\
+\key{o} & show the playing song inside its album\\
+\key{<Space>} / \key{n} / \key{p} & play-pause / next / previous\\
+\key{<} / \key{>} & back / forward 10 seconds\\
+\key{-} / \key{+} & volume\\
+\key{s} / \key{r} & shuffle / cycle repeat\\
+\key{R} & reload the library\\
+\key{?} / \key{q} & every key / close\\
+\end{keytable}
+
+\section{How it behaves}
+
+\begin{itemize}
+  \item \textbf{Covers}: in kitty, albums and playlists are a grid of covers (\key{hjkl} to move);
+        in other terminals they are lists.
+  \item \textbf{The player remembers} its tab, where you had opened, the cursor and the filter
+        when you close it.
+  \item \textbf{The queue is a playlist}: Music can't be told to play an album, and its Up Next
+        list can't be controlled from outside. So albums, artists and songs you queue are
+        copied into a playlist named \textbf{Neovim Queue} in your library, and played from
+        there.
+  \item \textbf{It checks Music} every second while the player is open, every 3 seconds while
+        playing, 5 while paused, 15 while Music is closed. Checking never opens Music.
+  \item Covers are exported once per song into \s{~/.cache/nvim/music/}.
+\end{itemize}
+
+\section{When it breaks}
+
+\begin{description}[leftmargin=0.6cm, style=nextline]
+  \item[``permission denied''.] Access to Music was refused when macOS asked. Allow it in System
+        Settings → Privacy \& Security → Automation (your terminal → Music), then restart Neovim.
+  \item[No covers.] The terminal isn't kitty, or the song has no artwork.
+  \item[The library is out of date.] \key{R} in the player reloads it.
+\end{description}

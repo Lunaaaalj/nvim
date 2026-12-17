@@ -180,7 +180,9 @@ end, {
   desc = "New Typst document from a template",
 })
 
-vim.keymap.set("n", "<leader>d", vim.diagnostic.open_float, { desc = "Show diagnostic" })
+-- <leader>D, not <leader>d: that is the Debug prefix, and a map on the prefix
+-- itself made every <leader>d… key wait 'timeoutlen'
+vim.keymap.set("n", "<leader>D", vim.diagnostic.open_float, { desc = "Show diagnostic" })
 
 -- bufferline navigation
 vim.keymap.set("n", "<Tab>", "<cmd>BufferLineCycleNext<cr>", { desc = "Next buffer" })

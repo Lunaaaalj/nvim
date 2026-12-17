@@ -1,0 +1,92 @@
+% Citations with Zotero
+\chapter{Citations with Zotero}\label{ch:zotero}
+
+\begin{glance}
+\begin{description}[leftmargin=2.6cm, labelwidth=2.4cm, style=sameline, font=\sffamily\small\bfseries]
+  \item[What] Citing from your Zotero library in LaTeX, Markdown, Quarto and Typst, with a
+        bibliography file that always holds exactly the entries you cite; item cards, PDFs,
+        formatted references.
+  \item[Keys] \key{<leader>Z…}, \key{K} on a citation key.
+  \item[Needs] Zotero 7 or newer with the Better BibTeX add-on; \s{sqlite3} and \s{curl}.
+  \item[Source] ibid.nvim, a plugin written for this configuration
+        (\s{~/Downloads/GitHub/ibid.nvim}, reference in \key{:help ibid});
+        \s{lua/plugins/ibid.lua} connects it.
+\end{description}
+\end{glance}
+
+\section{Quick start}
+
+\begin{enumerate}
+  \item In a document that declares a bibliography (\cs{addbibresource\{refs.bib\}},
+        \s{bibliography: refs.bib} in the front matter, \texttt{\#bibliography("refs.bib")}),
+        press \key{<leader>Zc}.
+  \item Type to find an item (by author, year, title, tags). \key{<Tab>} marks several;
+        \key{<CR>} inserts the citation in the right syntax for the file: \cs{cite\{a,b\}},
+        \s{[@a; @b]}, \s{@a @b}.
+  \item \key{:w}. The bibliography file now contains exactly the entries the document cites.
+\end{enumerate}
+
+\section{Keys}
+
+\begin{keytable}
+\key{<leader>Zc} & cite from the picker\\
+\key{<leader>ZC} & cite with Zotero's own picker (Zotero comes to the front)\\
+\key{<leader>Zs} & sync the document's bibliography file now\\
+\key{<leader>ZS} & re-export every entry, and take over a hand-written bibliography file\\
+\key{<leader>Zi} & the item card: \key{o} PDF, \key{gx} DOI or URL, \key{gz} show in Zotero,
+\key{q} close\\
+\key{<leader>Zp} / \key{<leader>Zz} / \key{<leader>Zu} & open the PDF / show the item in Zotero
+/ open its DOI or URL\\
+\key{<leader>Zb} / \key{<leader>Zr} & copy the BibTeX entry / a formatted reference (APA)\\
+\key{K} & on a citation key: the item card as hover\\
+\multicolumn{2}{@{}l}{\textit{In the picker}}\\
+\key{<Tab>} & mark several items\\
+\key{<C-y>} / \key{<C-b>} / \key{<C-r>} & copy the key / the BibTeX entry / the reference\\
+\key{<C-o>} / \key{<C-z>} & open the PDF / show in Zotero\\
+\key{<C-t>} & LaTeX: cycle the citation command (\cs{cite}, \cs{parencite}, \dots), remembered
+per filetype\\
+\end{keytable}
+
+The item keys act on the citation key under the cursor, or open the picker when there is none.
+Completion also offers keys while you type inside \cs{cite\{…\}} or after \s{@}.
+
+\subsection{More commands}
+\begin{keytable}
+\key{:Ibid browse} & a two-pane library browser with tabs Library, Collections, Tags, Recent and
+Lint; \key{<CR>} cites, \key{i} cites into the document you came from, \key{?} lists its
+keys\\
+\key{:Ibid replace} & replace the citation under the cursor, picking new items\\
+\key{:Ibid lint} & metadata problems of the library in the quickfix list (fix them in
+Zotero)\\
+\key{:Ibid reload} & read the library again now\\
+\end{keytable}
+
+\section{How it behaves}
+
+\begin{itemize}
+  \item \textbf{Reading works with Zotero closed}: the library is read from a private copy of
+        Zotero's database, refreshed only when Zotero changes it. Nothing ever writes to
+        Zotero's database.
+  \item \textbf{The managed file} is the bibliography the document declares, marked by a
+        comment line at its top. Once managed, \textbf{every \key{:w} syncs it} to exactly the
+        cited entries: new ones are added, ones no longer cited removed.
+  \item \textbf{Zotero must be running only to add a new key}: entries are exported by Better
+        BibTeX. Entries already in the file are kept unless the item has changed in Zotero
+        since.
+  \item \textbf{A hand-written bibliography is never touched} until you adopt it with
+        \key{<leader>ZS}.
+  \item Keys that aren't in your library are flagged in the document.
+  \item PDFs open in the PDF viewer (chapter~\ref{ch:pdf-viewer}).
+\end{itemize}
+
+\section{When it breaks}
+
+\begin{description}[leftmargin=0.6cm, style=nextline]
+  \item[The picker is empty.] Zotero's database wasn't found, or items have no citation key
+        (Better BibTeX gives them one). \key{:checkhealth ibid} checks everything.
+  \item[A new citation isn't added to the file.] Zotero isn't running, so Better BibTeX can't
+        export it; start Zotero and \key{:w} again.
+  \item[The bibliography file isn't updated at all.] It was written by hand and isn't managed:
+        \key{<leader>ZS} takes it over.
+  \item[\key{<leader>Zz} doesn't select the item.] Zotero must be running.
+\end{description}
